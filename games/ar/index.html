@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>カントリーボール ARハンター</title>
+  <!-- PBPoint API 読み込み -->
+  <script src="/pbpark/points/points.js"></script>
+  <!-- Three.js 読み込み -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* ==========================================================================
+       基本設計＆ソリッドなスマホゲームUIテーマ（過剰なグラデーションを排除）
+       ========================================================================== */
+    :root {
+      --bg-base: #11161f;
+      --surface-1: #18202c;
+      --surface-2: #222d3d;
+      --border-line: #334155;
+      --border-strong: #475569;
+      --brand-yellow: #facc15;
+      --brand-yellow-shadow: #a16207;
+      --brand-blue: #2563eb;
+      --brand-blue-shadow: #1e3a8a;
+      --brand-green: #16a34a;
+      --brand-green-shadow: #14532d;
+      --brand-red: #dc2626;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000000;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+    }
+
+    /* ==========================================================================
+       カメラ映像 & 3D AR キャンバスレイヤー（純粋なカメラ映像＋3D空間）
+       ========================================================================== */
+    #camera-feed {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      background-color: #0b0e14;
+    }
+
+    #ar-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      display: block;
+      touch-action: none;
+    }
+
+    /* カメラ権限・未起動時の明確な案内レイヤー */
+    #camera-fallback-notice {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #0f131a;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 24px;
+    }
+    #camera-fallback-notice.active {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       トップタイトル画面（ソリッド＆重厚なスマホゲームUI）
+       ========================================================================== */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(18px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background-color: rgba(13, 18, 26, 0.94);
+      transition: opacity 0.25s ease;
+    }
+
+    #title-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-top-bar {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .point-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--surface-1);
+      border: 2px solid var(--brand-yellow);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .point-pill .coin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      background-color: var(--brand-yellow);
+      color: #11161f;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .point-pill.error {
+      border-color: var(--brand-red);
+      color: #fca5a5;
+    }
+    .point-pill.error .coin {
+      background-color: var(--brand-red);
+      color: #ffffff;
+    }
+
+    .solid-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background-color: var(--surface-2);
+      border: 2px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #090d14;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .solid-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 0 0 #090d14;
+    }
+
+    /* 大きなゲームロゴエリア */
+    .logo-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: auto 0;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .logo-badge {
+      background-color: var(--brand-red);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 2px solid #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .logo-balls-preview {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      height: 86px;
+    }
+
+    .logo-balls-preview canvas {
+      width: 72px;
+      height: 72px;
+      animation: bounceBall 2.2s ease-in-out infinite;
+    }
+    .logo-balls-preview canvas:nth-child(2) {
+      width: 86px;
+      height: 86px;
+      animation-delay: 0.25s;
+    }
+    .logo-balls-preview canvas:nth-child(3) {
+      animation-delay: 0.5s;
+    }
+
+    @keyframes bounceBall {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      45% { transform: translateY(-10px) scale(0.98, 1.03); }
+      55% { transform: translateY(0) scale(1.04, 0.96); }
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(32px, 8.5vw, 50px);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 4px 0 #090d14;
+    }
+
+    .game-title span {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 14px;
+      font-size: clamp(20px, 5.4vw, 30px);
+      background-color: var(--brand-yellow);
+      color: #11161f;
+      border-radius: 8px;
+      text-shadow: none;
+    }
+
+    .game-catchcopy {
+      margin: 16px 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background-color: var(--surface-1);
+      border: 1px solid var(--border-line);
+      padding: 9px 14px;
+      border-radius: 8px;
+    }
+
+    /* スタートボタン＆メニュー群 */
+    .title-actions {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 17px 24px;
+      border-radius: 14px;
+      border: 2px solid #fef08a;
+      background-color: var(--brand-yellow);
+      color: #11161f;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--brand-yellow-shadow);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .start-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 var(--brand-yellow-shadow);
+    }
+
+    .sub-actions-row {
+      display: flex;
+      width: 100%;
+      gap: 10px;
+    }
+
+    .sub-actions-row .solid-btn {
+      flex: 1;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .version-footer {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border-line);
+      padding-top: 10px;
+      margin-top: 8px;
+    }
+
+    /* ==========================================================================
+       ARプレイ画面 HUD（カメラ視界を邪魔しないタクティカルフレームUI）
+       ========================================================================== */
+    #ar-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+    }
+
+    #ar-hud.hidden {
+      display: none;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-left-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mission-banner {
+      background-color: rgba(17, 22, 31, 0.92);
+      border: 2px solid var(--border-strong);
+      border-left: 5px solid var(--brand-yellow);
+      border-radius: 10px;
+      padding: 8px 12px;
+      max-width: 265px;
+    }
+
+    .mission-banner .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      background-color: var(--brand-yellow);
+      color: #11161f;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+    }
+
+    .mission-banner .desc {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .hud-right-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .dex-badge-btn {
+      background-color: var(--brand-blue);
+      border: 2px solid #93c5fd;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--brand-blue-shadow);
+    }
+    .dex-badge-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 0 0 var(--brand-blue-shadow);
+    }
+
+    /* 中央スキャンファインダー枠 */
+    .scanner-reticle-wrap {
+      position: relative;
+      margin: auto;
+      width: min(68vw, 270px);
+      height: min(46vw, 182px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .reticle-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background-color: rgba(0, 0, 0, 0.06);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .reticle-box.locked-on {
+      border: 2px solid var(--brand-green);
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.35);
+    }
+
+    .reticle-corner {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: #ffffff;
+      border-style: solid;
+      transition: border-color 0.2s;
+    }
+    .reticle-box.locked-on .reticle-corner {
+      border-color: #4ade80;
+    }
+    .reticle-corner.tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 8px; }
+    .reticle-corner.tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 8px; }
+    .reticle-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 8px; }
+    .reticle-corner.br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 8px; }
+
+    .scan-laser {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 2px;
+      background-color: rgba(250, 204, 21, 0.85);
+      animation: laserMove 2.2s ease-in-out infinite;
+    }
+
+    @keyframes laserMove {
+      0%, 100% { top: 8%; opacity: 0.35; }
+      50% { top: 90%; opacity: 1; }
+    }
+
+    /* 認識精度・ロックオン安定度ゲージ */
+    .lock-progress-wrap {
+      width: 100%;
+      height: 6px;
+      background-color: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .lock-progress-fill {
+      width: 0%;
+      height: 100%;
+      background-color: var(--brand-yellow);
+      transition: width 0.12s linear, background-color 0.2s;
+    }
+    .lock-progress-fill.ready {
+      background-color: #22c55e;
+    }
+
+    .reticle-status-bar {
+      margin-top: 6px;
+      background-color: rgba(17, 22, 31, 0.92);
+      border: 1px solid var(--border-strong);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--text-primary);
+    }
+
+    .reticle-status-bar.found {
+      background-color: #052e16;
+      border-color: #22c55e;
+      color: #86efac;
+    }
+
+    /* 下部操作パネル */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .spawned-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding: 2px 4px;
+    }
+
+    .mini-chip {
+      background-color: rgba(17, 22, 31, 0.92);
+      border: 1px solid var(--border-strong);
+      color: #ffffff;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .scan-trigger-btn {
+      flex: 1;
+      max-width: 240px;
+      padding: 15px 16px;
+      border-radius: 12px;
+      border: 2px solid #86efac;
+      background-color: var(--brand-green);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--brand-green-shadow);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.2s;
+    }
+    .scan-trigger-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--brand-green-shadow);
+    }
+    .scan-trigger-btn.standby {
+      background-color: var(--surface-2);
+      border-color: var(--border-strong);
+      color: #cbd5e1;
+      box-shadow: 0 5px 0 #090d14;
+    }
+
+    .sub-hud-btn {
+      padding: 13px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      background-color: var(--surface-1);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #090d14;
+    }
+    .sub-hud-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #090d14;
+    }
+
+    /* ==========================================================================
+       モーダル共通（図鑑・設定・出現演出）
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background-color: rgba(9, 13, 20, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 86vh;
+      background-color: var(--surface-1);
+      border: 2px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-line);
+      padding-bottom: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .close-modal-btn {
+      background-color: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-scroll {
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--surface-2);
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-line);
+      gap: 12px;
+    }
+
+    .setting-item .label-title {
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .setting-item .label-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .toggle-switch {
+      appearance: none;
+      width: 46px;
+      height: 26px;
+      background-color: #475569;
+      border-radius: 6px;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.15s;
+      flex-shrink: 0;
+    }
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      background-color: #ffffff;
+      transition: transform 0.15s;
+    }
+    .toggle-switch:checked {
+      background-color: var(--brand-green);
+    }
+    .toggle-switch:checked::after {
+      transform: translateX(20px);
+    }
+
+    /* 図鑑グリッド */
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .dex-card {
+      background-color: var(--surface-2);
+      border: 2px solid var(--border-line);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .dex-card:active {
+      transform: scale(0.97);
+    }
+    .dex-card.caught {
+      border-color: var(--brand-yellow);
+    }
+    .dex-card.locked canvas {
+      filter: brightness(0.12);
+    }
+    .dex-card canvas {
+      width: 66px;
+      height: 66px;
+      display: block;
+      margin: 0 auto 4px;
+    }
+    .dex-card .c-name {
+      font-size: 11px;
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dex-card .c-status {
+      font-size: 10px;
+      color: var(--brand-yellow);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .dex-card.locked .c-status {
+      color: var(--text-secondary);
+    }
+
+    /* 捕獲成功ポップアップ */
+    .capture-modal-card {
+      text-align: center;
+      align-items: center;
+      border-color: var(--brand-yellow);
+    }
+
+    .capture-canvas {
+      width: 140px;
+      height: 140px;
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .reward-chip {
+      background-color: #272009;
+      border: 1px solid var(--brand-yellow);
+      color: var(--brand-yellow);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    /* トースト通知 */
+    #toast-msg {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      z-index: 60;
+      background-color: var(--surface-1);
+      border: 2px solid var(--brand-yellow);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+    }
+    #toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #scan-worker-canvas {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背面カメラ映像 -->
+  <video id="camera-feed" playsinline autoplay muted></video>
+
+  <!-- カメラ未起動時メッセージ -->
+  <div id="camera-fallback-notice">
+    <div style="font-size:36px;margin-bottom:10px;">📷</div>
+    <div style="font-size:15px;font-weight:800;color:#f8fafc;margin-bottom:6px;">カメラ映像が利用できません</div>
+    <div style="font-size:12px;line-height:1.6;">ブラウザのカメラ許可をオンにするか、図鑑から発見済みのボールを床に呼び出してください。</div>
+  </div>
+
+  <!-- Three.js 3D AR床＆2Dカントリーボールビルボード描画 -->
+  <canvas id="ar-canvas"></canvas>
+
+  <!-- 国旗色解析用キャンバス -->
+  <canvas id="scan-worker-canvas" width="96" height="64"></canvas>
+
+  <!-- トーストメッセージ -->
+  <div id="toast-msg"></div>
+
+  <!-- ========================================================================
+       トップタイトル画面
+       ======================================================================== -->
+  <section id="title-screen">
+    <div class="title-top-bar">
+      <div class="point-pill" id="title-pbpoint-pill">
+        <span class="coin">P</span>
+        <span id="title-pbpoint-val">読込中...</span>
+      </div>
+      <button class="solid-btn" id="btn-open-settings" type="button">⚙ 設定</button>
+    </div>
+
+    <div class="logo-hero">
+      <div class="logo-badge">REAL WORLD AR FLAG SCANNER</div>
+      <div class="logo-balls-preview">
+        <canvas id="logo-ball-jp" width="140" height="140"></canvas>
+        <canvas id="logo-ball-pl" width="160" height="160"></canvas>
+        <canvas id="logo-ball-fr" width="140" height="140"></canvas>
+      </div>
+      <h1 class="game-title">
+        カントリーボール<br />
+        <span>ARハンター</span>
+      </h1>
+      <p class="game-catchcopy">カメラをかざして「まちなかの国旗」を読み取って記録！</p>
+    </div>
+
+    <div class="title-actions">
+      <button class="start-btn" id="btn-start-game" type="button">START</button>
+      <div class="sub-actions-row">
+        <button class="solid-btn" id="btn-title-dex" type="button">📖 図鑑 (<span id="title-dex-count">0/30</span>)</button>
+        <button class="solid-btn" id="btn-title-howto" type="button">❓ あそびかた</button>
+      </div>
+    </div>
+
+    <div class="version-footer">
+      <span>© PB Park / Countryball AR</span>
+      <span id="version-label">Ver 2.0.0</span>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       ARゲームプレイHUD
+       ======================================================================== -->
+  <section id="ar-hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left-stack">
+        <div class="mission-banner">
+          <span class="tag">AR CAMERA v2.0</span>
+          <div class="desc">まちなかの国旗を読み取って記録！</div>
+        </div>
+        <div class="point-pill" id="hud-pbpoint-pill" style="align-self:flex-start;">
+          <span class="coin">P</span>
+          <span id="hud-pbpoint-val">---</span>
+        </div>
+      </div>
+
+      <div class="hud-right-stack">
+        <button class="dex-badge-btn" id="btn-hud-dex" type="button">📖 図鑑 <span id="hud-dex-count">0/30</span></button>
+        <button class="solid-btn" id="btn-hud-home" type="button" style="padding:7px 11px;font-size:12px;">タイトルへ</button>
+      </div>
+    </div>
+
+    <!-- 中央国旗スキャナー枠 -->
+    <div class="scanner-reticle-wrap">
+      <div class="reticle-box" id="reticle-box">
+        <div class="reticle-corner tl"></div>
+        <div class="reticle-corner tr"></div>
+        <div class="reticle-corner bl"></div>
+        <div class="reticle-corner br"></div>
+        <div class="scan-laser"></div>
+      </div>
+      <div class="lock-progress-wrap">
+        <div class="lock-progress-fill" id="lock-progress-fill"></div>
+      </div>
+      <div class="reticle-status-bar" id="reticle-status-bar">国旗を枠内に入れてください</div>
+    </div>
+
+    <!-- 下部アクション -->
+    <div class="hud-bottom">
+      <div class="spawned-bar" id="spawned-bar"></div>
+      <div class="controls-row">
+        <button class="sub-hud-btn" id="btn-clear-floor" type="button">🧹 片付け</button>
+        <button class="scan-trigger-btn standby" id="btn-scan-flag" type="button">📷 国旗を読み取る</button>
+        <button class="sub-hud-btn" id="btn-reset-ar" type="button">🎯 床リセット</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       設定モーダル
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙ ゲーム設定</h2>
+        <button class="close-modal-btn" data-close="modal-settings" type="button">閉じる</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="setting-item">
+          <div>
+            <div class="label-title">効果音（SE）</div>
+            <div class="label-sub">スキャン音や出現時のポップ音</div>
+          </div>
+          <input type="checkbox" class="toggle-switch" id="set-sound" checked />
+        </div>
+        <div class="setting-item">
+          <div>
+            <div class="label-title">AR床グリッド表示</div>
+            <div class="label-sub">現実の床面に重ねるAR基準グリッド</div>
+          </div>
+          <input type="checkbox" class="toggle-switch" id="set-grid" checked />
+        </div>
+        <div class="setting-item">
+          <div>
+            <div class="label-title">ジャイロAR連動</div>
+            <div class="label-sub">端末の傾き・向きに合わせてAR床を追従</div>
+          </div>
+          <input type="checkbox" class="toggle-switch" id="set-gyro" checked />
+        </div>
+        <div class="setting-item">
+          <div>
+            <div class="label-title">自動ロックオン出現</div>
+            <div class="label-sub">国旗を1.2秒間捉えると自動で読み取り</div>
+          </div>
+          <input type="checkbox" class="toggle-switch" id="set-autoscan" />
+        </div>
+        <div class="setting-item">
+          <div>
+            <div class="label-title">バージョン情報</div>
+            <div class="label-sub">全30カ国テンプレート照合＆3D平面AR</div>
+          </div>
+          <strong style="color:var(--brand-yellow);">Ver 2.0.0</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       図鑑モーダル
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-dex">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 カントリーボール図鑑 (<span id="modal-dex-progress">0/30</span>)</h2>
+        <button class="close-modal-btn" data-close="modal-dex" type="button">閉じる</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-secondary);">
+        全30カ国の国旗に対応！カメラで読み取って記録すると図鑑が埋まり、タップで床に召喚できます。
+      </div>
+      <div class="modal-scroll">
+        <div class="dex-grid" id="dex-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       あそびかたモーダル
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-howto">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>❓ あそびかた</h2>
+        <button class="close-modal-btn" data-close="modal-howto" type="button">閉じる</button>
+      </div>
+      <div class="modal-scroll" style="font-size:13px;line-height:1.6;">
+        <div class="setting-item" style="flex-direction:column;align-items:flex-start;">
+          <div class="label-title">1. まちなかの国旗にカメラをかざす</div>
+          <div class="label-sub">看板・ポスター・本・画面などの国旗を中央の枠にしっかり合わせます。国旗以外の背景では反応しません。</div>
+        </div>
+        <div class="setting-item" style="flex-direction:column;align-items:flex-start;">
+          <div class="label-title">2. 国旗を認識したら「国旗を読み取る」</div>
+          <div class="label-sub">国旗の配色パターンを解析して一致すると、その国の2Dカントリーボールが現実の床（AR空間）に出現し、図鑑に記録されます。</div>
+        </div>
+        <div class="setting-item" style="flex-direction:column;align-items:flex-start;">
+          <div class="label-title">3. 床の上で観察・タップ</div>
+          <div class="label-sub">スマホを動かすとARの床に立ったまま見え方が変わります。ボールをタップするとジャンプします。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       捕獲・出現演出モーダル
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-capture">
+    <div class="modal-card capture-modal-card">
+      <div class="logo-badge" id="capture-badge">NEW DISCOVERY</div>
+      <canvas class="capture-canvas" id="capture-preview-canvas" width="220" height="220"></canvas>
+      <h2 id="capture-title" style="margin:4px 0 0;font-size:22px;">🇯🇵 日本ボール 出現！</h2>
+      <p id="capture-desc" style="margin:0;font-size:13px;color:var(--text-secondary);">ARの床に出現し、図鑑に記録されました！</p>
+      <div class="reward-chip" id="capture-reward-chip">PBPoint +10 P 獲得！</div>
+      <button class="start-btn" id="btn-close-capture" type="button" style="font-size:16px;padding:13px;">床で観察する</button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. PBPoint API ラッパー（pbpoint-api.md 準拠・フォールバックなし）
+       ========================================================================== */
+    function getPBInstance() {
+      return window.PBPoints || window.PointsSystem || null;
+    }
+    let pbAvailable = false;
+
+    async function pbGet() {
+      const PB = getPBInstance();
+      if (!PB) throw new Error('PBPoint API not found');
+      const v = Number(await PB.get());
+      if (!Number.isFinite(v)) throw new Error('invalid points');
+      return v;
+    }
+
+    async function pbAdd(amount, reason) {
+      const PB = getPBInstance();
+      if (!PB) throw new Error('PBPoint API not found');
+      await PB.add(Math.trunc(amount), reason);
+    }
+
+    function updatePBPointUI(val) {
+      const text = Number(val).toLocaleString() + ' P';
+      document.getElementById('title-pbpoint-val').textContent = text;
+      document.getElementById('hud-pbpoint-val').textContent = text;
+      document.getElementById('title-pbpoint-pill').classList.remove('error');
+      document.getElementById('hud-pbpoint-pill').classList.remove('error');
+    }
+
+    function showPBPointError() {
+      pbAvailable = false;
+      document.getElementById('title-pbpoint-val').textContent = 'エラー';
+      document.getElementById('hud-pbpoint-val').textContent = 'エラー';
+      document.getElementById('title-pbpoint-pill').classList.add('error');
+      document.getElementById('hud-pbpoint-pill').classList.add('error');
+    }
+
+    async function initPBPoint() {
+      const PB = getPBInstance();
+      if (!PB) {
+        showPBPointError();
+        return;
+      }
+      try {
+        const pt = await pbGet();
+        pbAvailable = true;
+        updatePBPointUI(pt);
+        if (PB.onChange) {
+          PB.onChange(p => updatePBPointUI(Number(p)));
+        }
+      } catch (e) {
+        console.error(e);
+        showPBPointError();
+      }
+    }
+
+    /* ==========================================================================
+       2. 効果音エンジン（Web Audio API）
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+      playClick() {
+        const c = this.ensure();
+        if (!c) return;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(560, c.currentTime);
+        o.frequency.exponentialRampToValueAtTime(840, c.currentTime + 0.06);
+        g.gain.setValueAtTime(0.14, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.07);
+        o.connect(g);
+        g.connect(c.destination);
+        o.start();
+        o.stop(c.currentTime + 0.07);
+      },
+      playError() {
+        const c = this.ensure();
+        if (!c) return;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(180, c.currentTime);
+        o.frequency.linearRampToValueAtTime(130, c.currentTime + 0.14);
+        g.gain.setValueAtTime(0.12, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.15);
+        o.connect(g);
+        g.connect(c.destination);
+        o.start();
+        o.stop(c.currentTime + 0.15);
+      },
+      playScanSuccess() {
+        const c = this.ensure();
+        if (!c) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const o = c.createOscillator();
+          const g = c.createGain();
+          o.type = 'triangle';
+          const t = c.currentTime + i * 0.065;
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.18, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          o.connect(g);
+          g.connect(c.destination);
+          o.start(t);
+          o.stop(t + 0.22);
+        });
+      },
+      playBoing() {
+        const c = this.ensure();
+        if (!c) return;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(240, c.currentTime);
+        o.frequency.exponentialRampToValueAtTime(520, c.currentTime + 0.14);
+        g.gain.setValueAtTime(0.16, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.16);
+        o.connect(g);
+        g.connect(c.destination);
+        o.start();
+        o.stop(c.currentTime + 0.16);
+      }
+    };
+
+    /* ==========================================================================
+       3. 国家データ（全30カ国） & 2Dカントリーボール描画エンジン
+       ========================================================================== */
+    const COUNTRIES = [
+      { id: 'jp', name: '日本', emoji: '🇯🇵', pattern: 'center-dot', colors: ['#ffffff', '#bc002d'] },
+      { id: 'pl', name: 'ポーランド', emoji: '🇵🇱', pattern: 'h2', colors: ['#dc143c', '#ffffff'] },
+      { id: 'id', name: 'インドネシア', emoji: '🇮🇩', pattern: 'h2', colors: ['#ce1126', '#ffffff'] },
+      { id: 'fr', name: 'フランス', emoji: '🇫🇷', pattern: 'v3', colors: ['#002395', '#ffffff', '#ed2939'] },
+      { id: 'it', name: 'イタリア', emoji: '🇮🇹', pattern: 'v3', colors: ['#009246', '#ffffff', '#ce2b37'] },
+      { id: 'de', name: 'ドイツ', emoji: '🇩🇪', pattern: 'h3', colors: ['#111111', '#dd0000', '#ffce00'] },
+      { id: 'ru', name: 'ロシア', emoji: '🇷🇺', pattern: 'h3', colors: ['#ffffff', '#0039a6', '#d52b1e'] },
+      { id: 'nl', name: 'オランダ', emoji: '🇳🇱', pattern: 'h3', colors: ['#ae1c28', '#ffffff', '#21468b'] },
+      { id: 'ua', name: 'ウクライナ', emoji: '🇺🇦', pattern: 'h2', colors: ['#0057b7', '#ffd700'] },
+      { id: 'se', name: 'スウェーデン', emoji: '🇸🇪', pattern: 'cross', colors: ['#006aa7', '#fecc02'] },
+      { id: 'fi', name: 'フィンランド', emoji: '🇫🇮', pattern: 'cross', colors: ['#ffffff', '#003580'] },
+      { id: 'ch', name: 'スイス', emoji: '🇨🇭', pattern: 'plus', colors: ['#d52b1e', '#ffffff'] },
+      { id: 'us', name: 'アメリカ', emoji: '🇺🇸', pattern: 'canton-stripes', colors: ['#b22234', '#ffffff', '#3c3b6e'] },
+      { id: 'gb', name: 'イギリス', emoji: '🇬🇧', pattern: 'uk', colors: ['#012169', '#ffffff', '#c8102e'] },
+      { id: 'cn', name: '中国', emoji: '🇨🇳', pattern: 'canton-solid', colors: ['#de2910', '#ffde00'] },
+      { id: 'kr', name: '韓国', emoji: '🇰🇷', pattern: 'kr', colors: ['#ffffff', '#cd2e3a', '#0047a0'] },
+      { id: 'br', name: 'ブラジル', emoji: '🇧🇷', pattern: 'br', colors: ['#009c3b', '#ffdf00', '#002776'] },
+      { id: 'ca', name: 'カナダ', emoji: '🇨🇦', pattern: 'v3-center', colors: ['#ff0000', '#ffffff', '#ff0000'] },
+      { id: 'es', name: 'スペイン', emoji: '🇪🇸', pattern: 'h3-wide', colors: ['#aa151b', '#f1bf00', '#aa151b'] },
+      { id: 'in', name: 'インド', emoji: '🇮🇳', pattern: 'h3-dot', colors: ['#ff9933', '#ffffff', '#138808'] },
+      // 追加10カ国（計30カ国）
+      { id: 'be', name: 'ベルギー', emoji: '🇧🇪', pattern: 'v3', colors: ['#111111', '#fdda24', '#ef3340'] },
+      { id: 'ie', name: 'アイルランド', emoji: '🇮🇪', pattern: 'v3', colors: ['#169b62', '#ffffff', '#ff883e'] },
+      { id: 'at', name: 'オーストリア', emoji: '🇦🇹', pattern: 'h3', colors: ['#ed2939', '#ffffff', '#ed2939'] },
+      { id: 'hu', name: 'ハンガリー', emoji: '🇭🇺', pattern: 'h3', colors: ['#ce2939', '#ffffff', '#477050'] },
+      { id: 'ro', name: 'ルーマニア', emoji: '🇷🇴', pattern: 'v3', colors: ['#002b7f', '#fcd116', '#ce1126'] },
+      { id: 'no', name: 'ノルウェー', emoji: '🇳🇴', pattern: 'nordic-double', colors: ['#ba0c2f', '#ffffff', '#00205b'] },
+      { id: 'dk', name: 'デンマーク', emoji: '🇩🇰', pattern: 'cross', colors: ['#c8102e', '#ffffff'] },
+      { id: 'gr', name: 'ギリシャ', emoji: '🇬🇷', pattern: 'canton-stripes-blue', colors: ['#0d5eaf', '#ffffff'] },
+      { id: 'ar', name: 'アルゼンチン', emoji: '🇦🇷', pattern: 'h3-sun', colors: ['#74acdf', '#ffffff', '#74acdf'] },
+      { id: 'th', name: 'タイ', emoji: '🇹🇭', pattern: 'h5-thai', colors: ['#a51931', '#f4f5f8', '#2d2a4a'] }
+    ];
+
+    const BASE_ASSET_URL = 'https://raw.githubusercontent.com/PolandBallHub-Operator/pbpark/refs/heads/main/AI/historyai/';
+    const eyeFiles = { normal: 'eye.png', smile: 'smile.png', lol: 'lol.png' };
+    let officialAssets = null;
+    const flagImageCache = new Map();
+
+    function loadImg(url) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function extractComponents(img, S) {
+      const c = document.createElement('canvas');
+      c.width = c.height = S;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0, S, S);
+      const d = x.getImageData(0, 0, S, S).data;
+      const N = S * S;
+      const label = new Int32Array(N).fill(-1);
+      const comps = [];
+      for (let p = 0; p < N; p++) {
+        if (label[p] >= 0 || d[p * 4 + 3] >= 40) continue;
+        const id = comps.length;
+        const stack = [p];
+        label[p] = id;
+        let area = 0, edge = false;
+        while (stack.length) {
+          const q = stack.pop();
+          const px = q % S, py = (q / S) | 0;
+          area++;
+          if (!px || !py || px === S - 1 || py === S - 1) edge = true;
+          for (const n of [q - 1, q + 1, q - S, q + S]) {
+            if (n < 0 || n >= N || (n === q - 1 && px === 0) || (n === q + 1 && px === S - 1)) continue;
+            if (label[n] < 0 && d[n * 4 + 3] < 40) {
+              label[n] = id;
+              stack.push(n);
+            }
+          }
+        }
+        comps.push({ id, area, edge });
+      }
+      return { label, comps };
+    }
+
+    async function initCountryballAssets() {
+      try {
+        const [frame, ...eyes] = await Promise.all([
+          loadImg(BASE_ASSET_URL + 'frame.png'),
+          ...Object.values(eyeFiles).map(f => loadImg(BASE_ASSET_URL + f))
+        ]);
+        if (!frame || !eyes[0]) return;
+        const S = 220;
+        const fc = extractComponents(frame, S);
+        const outside = new Set(fc.comps.filter(c => c.edge).map(c => c.id));
+        const mask = document.createElement('canvas');
+        mask.width = mask.height = S;
+        const mx = mask.getContext('2d');
+        const md = mx.createImageData(S, S);
+        let x0 = S, y0 = S, x1 = 0, y1 = 0;
+        for (let p = 0; p < S * S; p++) {
+          if (!outside.has(fc.label[p])) {
+            md.data[p * 4 + 3] = 255;
+            const x = p % S, y = (p / S) | 0;
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+            y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+          }
+        }
+        mx.putImageData(md, 0, 0);
+        const eyeCanvases = {};
+        Object.keys(eyeFiles).forEach((k, j) => {
+          if (!eyes[j]) return;
+          const ec = extractComponents(eyes[j], S);
+          const holes = ec.comps.filter(c => !c.edge && c.area > 80).sort((a, b) => a.area - b.area).slice(-2);
+          const ids = new Set(holes.map(c => c.id));
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = S;
+          const cx = cv.getContext('2d');
+          const im = cx.createImageData(S, S);
+          for (let p = 0; p < S * S; p++) {
+            if (ids.has(ec.label[p])) {
+              im.data[p * 4] = im.data[p * 4 + 1] = im.data[p * 4 + 2] = 255;
+              im.data[p * 4 + 3] = 255;
+            }
+          }
+          cx.putImageData(im, 0, 0);
+          cx.drawImage(eyes[j], 0, 0, S, S);
+          eyeCanvases[k] = cv;
+        });
+        officialAssets = {
+          frame,
+          mask,
+          eyes: eyeCanvases,
+          body: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+        };
+      } catch (e) {
+        console.warn('Fallback vector ball renderer used:', e);
+      }
+    }
+
+    async function fetchFlagImage(countryId) {
+      if (flagImageCache.has(countryId)) return flagImageCache.get(countryId);
+      const img = await loadImg(`https://flagcdn.com/w320/${countryId}.png`);
+      flagImageCache.set(countryId, img);
+      return img;
+    }
+
+    function drawProceduralFlagPattern(ctx, country, x, y, w, h) {
+      const c = country.colors;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+
+      if (country.pattern === 'h2') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h / 2);
+        ctx.fillStyle = c[1]; ctx.fillRect(x, y + h / 2, w, h / 2);
+      } else if (country.pattern === 'h3' || country.pattern === 'h3-dot' || country.pattern === 'h3-sun') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h / 3);
+        ctx.fillStyle = c[1]; ctx.fillRect(x, y + h / 3, w, h / 3);
+        ctx.fillStyle = c[2]; ctx.fillRect(x, y + (h * 2) / 3, w, h / 3);
+        if (country.pattern === 'h3-dot') {
+          ctx.strokeStyle = '#000080';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(x + w / 2, y + h / 2, h * 0.12, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (country.pattern === 'h3-sun') {
+          ctx.fillStyle = '#f6b40e';
+          ctx.beginPath();
+          ctx.arc(x + w / 2, y + h / 2, h * 0.11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (country.pattern === 'h3-wide') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h * 0.25);
+        ctx.fillStyle = c[1]; ctx.fillRect(x, y + h * 0.25, w, h * 0.50);
+        ctx.fillStyle = c[2]; ctx.fillRect(x, y + h * 0.75, w, h * 0.25);
+      } else if (country.pattern === 'h5-thai') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1]; ctx.fillRect(x, y + h / 6, w, (h * 4) / 6);
+        ctx.fillStyle = c[2]; ctx.fillRect(x, y + (h * 2) / 6, w, (h * 2) / 6);
+      } else if (country.pattern === 'v3' || country.pattern === 'v3-center') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w / 3, h);
+        ctx.fillStyle = c[1]; ctx.fillRect(x + w / 3, y, w / 3, h);
+        ctx.fillStyle = c[2]; ctx.fillRect(x + (w * 2) / 3, y, w / 3, h);
+        if (country.pattern === 'v3-center') {
+          ctx.fillStyle = '#ff0000';
+          ctx.beginPath();
+          ctx.arc(x + w / 2, y + h / 2, h * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (country.pattern === 'center-dot') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1];
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, h * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (country.pattern === 'cross') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1];
+        ctx.fillRect(x + w * 0.3, y, w * 0.14, h);
+        ctx.fillRect(x, y + h * 0.42, w, h * 0.16);
+      } else if (country.pattern === 'nordic-double') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1];
+        ctx.fillRect(x + w * 0.27, y, w * 0.20, h);
+        ctx.fillRect(x, y + h * 0.38, w, h * 0.24);
+        ctx.fillStyle = c[2];
+        ctx.fillRect(x + w * 0.31, y, w * 0.12, h);
+        ctx.fillRect(x, y + h * 0.43, w, h * 0.14);
+      } else if (country.pattern === 'plus') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1];
+        ctx.fillRect(x + w * 0.43, y + h * 0.22, w * 0.14, h * 0.56);
+        ctx.fillRect(x + w * 0.24, y + h * 0.43, w * 0.52, h * 0.14);
+      } else if (country.pattern === 'canton-stripes') {
+        for (let i = 0; i < 7; i++) {
+          ctx.fillStyle = i % 2 === 0 ? c[0] : c[1];
+          ctx.fillRect(x, y + (h / 7) * i, w, h / 7 + 1);
+        }
+        ctx.fillStyle = c[2];
+        ctx.fillRect(x, y, w * 0.48, h * 0.54);
+      } else if (country.pattern === 'canton-stripes-blue') {
+        for (let i = 0; i < 9; i++) {
+          ctx.fillStyle = i % 2 === 0 ? c[0] : c[1];
+          ctx.fillRect(x, y + (h / 9) * i, w, h / 9 + 1);
+        }
+        ctx.fillStyle = c[0];
+        ctx.fillRect(x, y, w * 0.42, h * 0.55);
+        ctx.fillStyle = c[1];
+        ctx.fillRect(x + w * 0.17, y, w * 0.08, h * 0.55);
+        ctx.fillRect(x, y + h * 0.23, w * 0.42, h * 0.09);
+      } else if (country.pattern === 'canton-solid') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1];
+        ctx.beginPath();
+        ctx.arc(x + w * 0.26, y + h * 0.32, h * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (country.pattern === 'uk') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = c[1]; ctx.lineWidth = h * 0.16;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke();
+        ctx.strokeStyle = c[2]; ctx.lineWidth = h * 0.08;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke();
+        ctx.fillStyle = c[1];
+        ctx.fillRect(x + w * 0.40, y, w * 0.20, h);
+        ctx.fillRect(x, y + h * 0.37, w, h * 0.26);
+        ctx.fillStyle = c[2];
+        ctx.fillRect(x + w * 0.44, y, w * 0.12, h);
+        ctx.fillRect(x, y + h * 0.42, w, h * 0.16);
+      } else if (country.pattern === 'kr') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1];
+        ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, h * 0.22, Math.PI, 0, false); ctx.fill();
+        ctx.fillStyle = c[2];
+        ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, h * 0.22, 0, Math.PI, false); ctx.fill();
+      } else if (country.pattern === 'br') {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1];
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2, y + h * 0.15);
+        ctx.lineTo(x + w * 0.85, y + h / 2);
+        ctx.lineTo(x + w / 2, y + h * 0.85);
+        ctx.lineTo(x + w * 0.15, y + h / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = c[2];
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, h * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = c[0]; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = c[1] || '#fff';
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, h * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function renderCountryballToCanvas(canvas, country, expr = 'normal', flagImg = null) {
+      const S = canvas.width || 220;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, S, S);
+
+      if (officialAssets) {
+        const tmp = document.createElement('canvas');
+        tmp.width = tmp.height = 220;
+        const t = tmp.getContext('2d');
+        const b = officialAssets.body;
+
+        if (country.id === 'pl') {
+          t.fillStyle = '#DC143C';
+          t.fillRect(b.x - 12, b.y, b.w + 24, b.h / 2);
+          t.fillStyle = '#ffffff';
+          t.fillRect(b.x - 12, b.y + b.h / 2, b.w + 24, b.h / 2);
+        } else if (flagImg) {
+          const fw = b.w + 24;
+          const sc = Math.max(fw / flagImg.width, b.h / flagImg.height);
+          const w = flagImg.width * sc;
+          const h = flagImg.height * sc;
+          const dx = country.id === 'cn' ? 0 : (fw - w) / 2;
+          t.drawImage(flagImg, b.x - 12 + dx, b.y + (b.h - h) / 2, w, h);
+        } else {
+          drawProceduralFlagPattern(t, country, b.x - 12, b.y, b.w + 24, b.h);
+        }
+
+        t.globalCompositeOperation = 'destination-in';
+        t.drawImage(officialAssets.mask, 0, 0);
+
+        ctx.drawImage(tmp, 0, 0, S, S);
+        ctx.drawImage(officialAssets.frame, 0, 0, S, S);
+        const eyeLayer = officialAssets.eyes[expr] || officialAssets.eyes.normal;
+        if (eyeLayer) ctx.drawImage(eyeLayer, 0, 0, S, S);
+        return;
+      }
+
+      // フォールバック描画
+      const cx = S * 0.5;
+      const cy = S * 0.54;
+      const rx = S * 0.41;
+      const ry = S * 0.37;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, cy + ry * 0.15);
+      ctx.bezierCurveTo(cx - rx, cy - ry * 0.95, cx + rx, cy - ry * 0.95, cx + rx, cy + ry * 0.15);
+      ctx.bezierCurveTo(cx + rx, cy + ry * 0.95, cx - rx, cy + ry * 0.95, cx - rx, cy + ry * 0.15);
+      ctx.closePath();
+      ctx.clip();
+
+      if (flagImg && country.id !== 'pl') {
+        ctx.drawImage(flagImg, cx - rx, cy - ry, rx * 2, ry * 2);
+      } else {
+        drawProceduralFlagPattern(ctx, country, cx - rx, cy - ry, rx * 2, ry * 2);
+      }
+      ctx.restore();
+
+      ctx.lineWidth = Math.max(4, S * 0.032);
+      ctx.strokeStyle = '#111827';
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, cy + ry * 0.15);
+      ctx.bezierCurveTo(cx - rx, cy - ry * 0.95, cx + rx, cy - ry * 0.95, cx + rx, cy + ry * 0.15);
+      ctx.bezierCurveTo(cx + rx, cy + ry * 0.95, cx - rx, cy + ry * 0.95, cx - rx, cy + ry * 0.15);
+      ctx.closePath();
+      ctx.stroke();
+
+      const drawEye = (ex, ey, erx, ery, happy) => {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = Math.max(3, S * 0.025);
+        ctx.beginPath();
+        if (happy) {
+          ctx.arc(0, 0, erx, Math.PI, 0, false);
+        } else {
+          ctx.ellipse(0, 0, erx, ery, 0, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const isHappy = expr === 'smile' || expr === 'lol';
+      drawEye(cx - rx * 0.28, cy - ry * 0.08, rx * 0.21, ry * 0.25, isHappy);
+      drawEye(cx + rx * 0.32, cy - ry * 0.06, rx * 0.20, ry * 0.24, isHappy);
+    }
+
+    async function createBallTextureAsync(country, expr = 'normal') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      renderCountryballToCanvas(canvas, country, expr, null);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+
+      fetchFlagImage(country.id).then(img => {
+        if (img) {
+          renderCountryballToCanvas(canvas, country, expr, img);
+          tex.needsUpdate = true;
+        }
+      });
+      return tex;
+    }
+
+    /* ==========================================================================
+       4. Three.js 3D AR空間（カメラ視野角同期＋3軸姿勢追従＋床タップ配置）
+       ========================================================================== */
+    let scene, camera, renderer, floorGroup, gridHelper, floorRing, anchorCross;
+    const spawnedBalls = [];
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const floorHitPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    // ARカメラ姿勢（3軸ジャイロクォータニオン連動＋ドラッグ微調整）
+    let gyroEnabled = true;
+    let baseAlpha = null;
+    let deviceYawOffset = 0;
+    let devicePitch = 0.48;
+    let deviceRoll = 0;
+    let dragYawOffset = 0;
+    let dragPitchOffset = 0;
+    let camDist = 4.5;
+    let anchorTargetX = 0;
+    let anchorTargetZ = 0;
+    let isDragging = false;
+    let dragMoved = false;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+
+    function init3DScene() {
+      const canvas = document.getElementById('ar-canvas');
+      scene = new THREE.Scene();
+
+      // 一般的なスマホ背面カメラの縦FOV（約60°）に一致させる
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+      updateCameraTransform();
+
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const ambLight = new THREE.AmbientLight(0xffffff, 1.0);
+      scene.add(ambLight);
+
+      // AR床面グループ（カメラ映像内の床に接地する平面）
+      floorGroup = new THREE.Group();
+      scene.add(floorGroup);
+
+      // ARグリッド線（床の傾き・奥行きを視覚化）
+      gridHelper = new THREE.GridHelper(7, 14, 0xfacc15, 0x94a3b8);
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.28;
+      floorGroup.add(gridHelper);
+
+      // 出現アンカーリング（タップで床の任意位置へ移動可能）
+      const ringGeo = new THREE.RingGeometry(0.68, 0.76, 48);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide
+      });
+      floorRing = new THREE.Mesh(ringGeo, ringMat);
+      floorRing.position.y = 0.005;
+      floorGroup.add(floorRing);
+
+      // アンカー中心のクロスマーカー
+      const crossGeo = new THREE.RingGeometry(0.10, 0.15, 24);
+      crossGeo.rotateX(-Math.PI / 2);
+      anchorCross = new THREE.Mesh(crossGeo, ringMat);
+      anchorCross.position.y = 0.006;
+      floorGroup.add(anchorCross);
+
+      window.addEventListener('resize', onWindowResize);
+      setupCanvasInteractions(canvas);
+    }
+
+    function setupDeviceOrientationAR() {
+      const handleOrientation = (e) => {
+        if (!gyroEnabled) return;
+        if (e.alpha === null || e.beta === null) return;
+        if (baseAlpha === null) baseAlpha = e.alpha;
+
+        // 端末の水平回転（alpha）・前後傾き（beta）・左右ロール（gamma）をARカメラに同期
+        const dAlpha = ((e.alpha - baseAlpha) * Math.PI) / 180;
+        deviceYawOffset = dAlpha;
+
+        const clampedBeta = Math.max(12, Math.min(88, e.beta));
+        devicePitch = ((94 - clampedBeta) / 88) * 1.18;
+
+        if (e.gamma !== null) {
+          const clampedGamma = Math.max(-35, Math.min(35, e.gamma));
+          deviceRoll = (clampedGamma * Math.PI) / 180;
+        }
+        updateCameraTransform();
+      };
+
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission()
+          .then(state => {
+            if (state === 'granted') {
+              window.addEventListener('deviceorientation', handleOrientation);
+            }
+          })
+          .catch(() => {});
+      } else {
+        window.addEventListener('deviceorientation', handleOrientation);
+      }
+    }
+
+    function resetARFloorAnchor() {
+      baseAlpha = null;
+      deviceYawOffset = 0;
+      deviceRoll = 0;
+      dragYawOffset = 0;
+      dragPitchOffset = 0;
+      anchorTargetX = 0;
+      anchorTargetZ = 0;
+      floorRing.position.set(0, 0.005, 0);
+      anchorCross.position.set(0, 0.006, 0);
+      updateCameraTransform();
+      showToast('AR床の位置・傾きをリセットしました');
+    }
+
+    function updateCameraTransform() {
+      const totalYaw = deviceYawOffset + dragYawOffset;
+      const totalPitch = Math.max(0.14, Math.min(1.28, devicePitch + dragPitchOffset));
+      const y = Math.sin(totalPitch) * camDist;
+      const r = Math.cos(totalPitch) * camDist;
+      camera.position.set(Math.sin(totalYaw) * r, Math.max(0.75, y), Math.cos(totalYaw) * r);
+      camera.lookAt(0, 0.35, 0);
+      if (gyroEnabled) {
+        camera.rotation.z += deviceRoll * 0.45;
+      }
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // 読み取った国旗の2DカントリーボールのみをAR床のアンカー位置に出現させる
+    async function spawnCountryballOnFloor(country) {
+      const tex = await createBallTextureAsync(country, 'smile');
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(spriteMat);
+
+      const count = spawnedBalls.length;
+      let px = anchorTargetX;
+      let pz = anchorTargetZ;
+      if (count > 0) {
+        const angle = count * 2.15;
+        const radius = Math.min(2.4, 0.85 + count * 0.18);
+        px += Math.cos(angle) * radius;
+        pz += Math.sin(angle) * radius;
+      }
+
+      const scale = 1.15;
+      sprite.scale.set(scale, scale, 1);
+      sprite.position.set(px, 0.55, pz);
+      scene.add(sprite);
+
+      // 3D床に落ちる接地影
+      const shadowGeo = new THREE.CircleGeometry(0.42, 24);
+      shadowGeo.rotateX(-Math.PI / 2);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: 0.42
+      });
+      const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowMesh.position.set(px, 0.01, pz);
+      scene.add(shadowMesh);
+
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'mini-chip';
+      chip.textContent = `${country.emoji} ${country.name}`;
+      document.getElementById('spawned-bar').appendChild(chip);
+
+      const entity = {
+        country,
+        sprite,
+        shadowMesh,
+        baseX: px,
+        baseZ: pz,
+        phase: Math.random() * Math.PI * 2,
+        jumpY: 1.6,
+        jumpVel: 0,
+        chipEl: chip
+      };
+
+      chip.addEventListener('click', () => {
+        entity.jumpVel = 0.16;
+        SoundFX.playBoing();
+      });
+
+      spawnedBalls.push(entity);
+      return entity;
+    }
+
+    function clearFloorBalls() {
+      while (spawnedBalls.length > 0) {
+        const b = spawnedBalls.pop();
+        scene.remove(b.sprite);
+        scene.remove(b.shadowMesh);
+        if (b.sprite.material.map) b.sprite.material.map.dispose();
+        b.sprite.material.dispose();
+        b.shadowMesh.geometry.dispose();
+        b.shadowMesh.material.dispose();
+        if (b.chipEl) b.chipEl.remove();
+      }
+      showToast('ARの床を片付けました');
+    }
+
+    function setupCanvasInteractions(canvas) {
+      const onStart = (x, y) => {
+        isDragging = true;
+        dragMoved = false;
+        lastTouchX = x;
+        lastTouchY = y;
+      };
+
+      const onMove = (x, y) => {
+        if (!isDragging) return;
+        const dx = x - lastTouchX;
+        const dy = y - lastTouchY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+        dragYawOffset -= dx * 0.007;
+        dragPitchOffset = Math.max(-0.35, Math.min(0.65, dragPitchOffset + dy * 0.005));
+        updateCameraTransform();
+        lastTouchX = x;
+        lastTouchY = y;
+      };
+
+      const onEnd = (x, y) => {
+        isDragging = false;
+        if (dragMoved) return;
+
+        pointerNDC.x = (x / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(y / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        // 1. まずAR床の上のボールをタップしたか判定
+        if (spawnedBalls.length > 0) {
+          const sprites = spawnedBalls.map(b => b.sprite);
+          const hits = raycaster.intersectObjects(sprites);
+          if (hits.length > 0) {
+            const target = spawnedBalls.find(b => b.sprite === hits[0].object);
+            if (target) {
+              target.jumpVel = 0.18;
+              SoundFX.playBoing();
+              showToast(`${target.country.emoji} ${target.country.name}ボールがジャンプ！`);
+              return;
+            }
+          }
+        }
+
+        // 2. 床面をタップした場合はAR出現アンカー位置をその床の地点へ移動
+        const hitPoint = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(floorHitPlane, hitPoint)) {
+          if (Math.abs(hitPoint.x) <= 3.2 && Math.abs(hitPoint.z) <= 3.2) {
+            anchorTargetX = hitPoint.x;
+            anchorTargetZ = hitPoint.z;
+            floorRing.position.set(anchorTargetX, 0.005, anchorTargetZ);
+            anchorCross.position.set(anchorTargetX, 0.006, anchorTargetZ);
+            SoundFX.playClick();
+          }
+        }
+      };
+
+      canvas.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', e => {
+        if (isDragging) onEnd(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', e => {
+        const t = e.changedTouches[0];
+        if (t) onEnd(t.clientX, t.clientY);
+      });
+    }
+
+    let clockTime = 0;
+    function animateLoop() {
+      requestAnimationFrame(animateLoop);
+      clockTime += 0.04;
+
+      if (floorRing) {
+        const s = 1 + Math.sin(clockTime * 1.4) * 0.04;
+        floorRing.scale.set(s, 1, s);
+      }
+
+      for (const b of spawnedBalls) {
+        if (b.jumpY > 0 || b.jumpVel !== 0) {
+          b.jumpY += b.jumpVel;
+          b.jumpVel -= 0.012;
+          if (b.jumpY <= 0) {
+            b.jumpY = 0;
+            b.jumpVel = 0;
+          }
+        }
+        const idleHop = Math.abs(Math.sin(clockTime * 1.6 + b.phase)) * 0.06;
+        const squash = b.jumpY > 0 ? 1.05 : 1 - idleHop * 0.4;
+        b.sprite.position.set(b.baseX, 0.54 + b.jumpY + idleHop, b.baseZ);
+        b.sprite.scale.set(1.15 / squash, 1.15 * squash, 1);
+
+        const shadowScale = Math.max(0.45, 1 - (b.jumpY + idleHop) * 0.25);
+        b.shadowMesh.scale.set(shadowScale, 1, shadowScale);
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    /* ==========================================================================
+       5. 高精度・全30カ国グリッドテンプレート国旗認識エンジン
+       ========================================================================== */
+    let cameraActive = false;
+    let currentDetectedCountry = null;
+    let candidateCountryId = null;
+    let candidateStreak = 0;
+    const REQUIRED_STREAK = 4; // 連続フレーム一致でロックオン完了（誤検出ゼロ化）
+    let autoScanEnabled = false;
+    let autoScanTriggeredForId = null;
+    let autoScanTimer = null;
+
+    // 全30カ国の12x8正解カラーグリッドリファレンス（起動時に生成）
+    const FLAG_TEMPLATES = new Map();
+
+    function buildAllFlagTemplates() {
+      const tw = 12, th = 8;
+      const cv = document.createElement('canvas');
+      cv.width = tw;
+      cv.height = th;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+
+      COUNTRIES.forEach(country => {
+        ctx.clearRect(0, 0, tw, th);
+        drawProceduralFlagPattern(ctx, country, 0, 0, tw, th);
+        const data = ctx.getImageData(0, 0, tw, th).data;
+        const grid = new Array(tw * th);
+        for (let i = 0; i < tw * th; i++) {
+          grid[i] = classifyFlagColor(data[i * 4], data[i * 4 + 1], data[i * 4 + 2], true);
+        }
+        FLAG_TEMPLATES.set(country.id, grid);
+      });
+    }
+
+    async function startCameraStream() {
+      const video = document.getElementById('camera-feed');
+      const fallbackNotice = document.getElementById('camera-fallback-notice');
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Camera API unavailable');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        cameraActive = true;
+        fallbackNotice.classList.remove('active');
+      } catch (err) {
+        console.warn('カメラを使用できません:', err);
+        cameraActive = false;
+        fallbackNotice.classList.add('active');
+        updateScannerUI(null, 0);
+      }
+    }
+
+    // 白色点正規化込みの色分類（照明の色温度変化に強い判定）
+    function classifyFlagColor(r, g, b, isTemplate = false) {
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const diff = max - min;
+      const sat = max === 0 ? 0 : diff / max;
+
+      if (max < 58 && sat < 0.38) return 'black';
+      if (min > 175 && sat < 0.24) return 'white';
+
+      if (!isTemplate) {
+        // 彩度が低い背景・壁・影を厳密に除外
+        if (sat < 0.36 || diff < 42) return null;
+        // 肌色除外
+        if (r > 145 && g > 90 && g < 175 && b > 60 && b < 140 && (r - g) < 75) return null;
+      }
+
+      // 色相（Hue 0〜360）による高精度分類
+      let hue = 0;
+      if (diff > 0) {
+        if (max === r) hue = ((g - b) / diff) % 6;
+        else if (max === g) hue = (b - r) / diff + 2;
+        else hue = (r - g) / diff + 4;
+        hue *= 60;
+        if (hue < 0) hue += 360;
+      }
+
+      if (hue >= 342 || hue < 16) return 'red';
+      if (hue >= 16 && hue < 38) return 'orange';
+      if (hue >= 38 && hue < 72) return 'yellow';
+      if (hue >= 72 && hue < 165) return 'green';
+      if (hue >= 165 && hue < 265) return 'blue';
+      return null;
+    }
+
+    // カメラ枠内映像を12x8グリッドに量子化し、全30カ国テンプレートと照合
+    function detectFlagFromCamera() {
+      if (!cameraActive) return null;
+
+      const video = document.getElementById('camera-feed');
+      if (!video.videoWidth || !video.videoHeight) return null;
+
+      const worker = document.getElementById('scan-worker-canvas');
+      const wCtx = worker.getContext('2d', { willReadFrequently: true });
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+
+      const sx = vw * 0.22;
+      const sy = vh * 0.30;
+      const sw = vw * 0.56;
+      const sh = vh * 0.40;
+      wCtx.drawImage(video, sx, sy, sw, sh, 0, 0, 96, 64);
+
+      const imgData = wCtx.getImageData(0, 0, 96, 64).data;
+
+      // オートホワイトバランス補正（枠内の最明ピクセルから照明の色かぶりを軽減）
+      let maxR = 1, maxG = 1, maxB = 1;
+      for (let i = 0; i < imgData.length; i += 16) {
+        if (imgData[i] > maxR) maxR = imgData[i];
+        if (imgData[i + 1] > maxG) maxG = imgData[i + 1];
+        if (imgData[i + 2] > maxB) maxB = imgData[i + 2];
+      }
+      const scaleR = maxR > 160 ? 245 / maxR : 1;
+      const scaleG = maxG > 160 ? 245 / maxG : 1;
+      const scaleB = maxB > 160 ? 245 / maxB : 1;
+
+      const total = 96 * 64;
+      let validFlagPixels = 0;
+      let edgeTransitions = 0;
+
+      // 12x8 セルごとの多数決カラーを集計
+      const tw = 12, th = 8;
+      const cellBuckets = Array.from({ length: tw * th }, () => ({}));
+
+      for (let y = 0; y < 64; y++) {
+        let prevCol = null;
+        const cy = (y / 8) | 0;
+        for (let x = 0; x < 96; x++) {
+          const idx = (y * 96 + x) * 4;
+          const r = Math.min(255, imgData[idx] * scaleR);
+          const g = Math.min(255, imgData[idx + 1] * scaleG);
+          const b = Math.min(255, imgData[idx + 2] * scaleB);
+          const col = classifyFlagColor(r, g, b, false);
+
+          if (col !== prevCol && prevCol !== null && col !== null) {
+            edgeTransitions++;
+          }
+          prevCol = col;
+
+          if (!col) continue;
+          validFlagPixels++;
+          const cx = (x / 8) | 0;
+          const bucket = cellBuckets[cy * tw + cx];
+          bucket[col] = (bucket[col] || 0) + 1;
+        }
+      }
+
+      // 1. 枠内の60%以上が旗らしい明瞭なカラーで構成されていなければ未検出
+      if (validFlagPixels / total < 0.60) return null;
+
+      // 2. 単色の壁や天井を除外するため、色境界が一定数以上必要
+      if (edgeTransitions < 16) return null;
+
+      // 12x8 の代表色グリッドを構築
+      const observedGrid = cellBuckets.map(bucket => {
+        let best = null, bestCnt = 0;
+        for (const [k, v] of Object.entries(bucket)) {
+          if (v > bestCnt) {
+            bestCnt = v;
+            best = k;
+          }
+        }
+        return bestCnt >= 20 ? best : null;
+      });
+
+      // 3. 全30カ国のリファレンスグリッドと一致率（0.0〜1.0）を計算
+      let bestCountry = null;
+      let bestScore = 0;
+
+      for (const country of COUNTRIES) {
+        const tpl = FLAG_TEMPLATES.get(country.id);
+        if (!tpl) continue;
+        let matched = 0;
+        for (let i = 0; i < tw * th; i++) {
+          const obs = observedGrid[i];
+          const exp = tpl[i];
+          if (!obs) continue;
+          if (obs === exp) {
+            matched += 1.0;
+          } else if ((obs === 'orange' && exp === 'red') || (obs === 'red' && exp === 'orange')) {
+            matched += 0.45;
+          }
+        }
+        const score = matched / (tw * th);
+        if (score > bestScore) {
+          bestScore = score;
+          bestCountry = country;
+        }
+      }
+
+      // 一致率 66% 未満はノイズ・国旗以外の物体とみなし null を返す
+      if (bestScore < 0.66) return null;
+      return bestCountry;
+    }
+
+    function updateScannerUI(country, streakRatio) {
+      const box = document.getElementById('reticle-box');
+      const statusBar = document.getElementById('reticle-status-bar');
+      const scanBtn = document.getElementById('btn-scan-flag');
+      const progressFill = document.getElementById('lock-progress-fill');
+
+      const pct = Math.min(100, Math.round(streakRatio * 100));
+      progressFill.style.width = pct + '%';
+
+      if (country && streakRatio >= 1) {
+        currentDetectedCountry = country;
+        box.classList.add('locked-on');
+        progressFill.classList.add('ready');
+        statusBar.classList.add('found');
+        statusBar.textContent = `ロックオン完了: ${country.emoji} ${country.name}`;
+        scanBtn.classList.remove('standby');
+        scanBtn.textContent = `📷 ${country.name}を読み取る`;
+      } else if (country) {
+        currentDetectedCountry = null;
+        box.classList.remove('locked-on');
+        progressFill.classList.remove('ready');
+        statusBar.classList.remove('found');
+        statusBar.textContent = `照合中... ${country.emoji} ${country.name} (${pct}%)`;
+        scanBtn.classList.add('standby');
+        scanBtn.textContent = '📷 国旗を読み取る';
+      } else {
+        currentDetectedCountry = null;
+        box.classList.remove('locked-on');
+        progressFill.classList.remove('ready');
+        statusBar.classList.remove('found');
+        statusBar.textContent = cameraActive
+          ? '国旗を枠内に入れてください'
+          : 'カメラ未接続（国旗を読み取れません）';
+        scanBtn.classList.add('standby');
+        scanBtn.textContent = '📷 国旗を読み取る';
+      }
+    }
+
+    function startLiveDetectionLoop() {
+      if (autoScanTimer) clearInterval(autoScanTimer);
+      autoScanTimer = setInterval(() => {
+        const rawDetected = detectFlagFromCamera();
+        if (rawDetected) {
+          if (candidateCountryId === rawDetected.id) {
+            candidateStreak = Math.min(REQUIRED_STREAK, candidateStreak + 1);
+          } else {
+            candidateCountryId = rawDetected.id;
+            candidateStreak = 1;
+            autoScanTriggeredForId = null;
+          }
+          const ratio = candidateStreak / REQUIRED_STREAK;
+          updateScannerUI(rawDetected, ratio);
+
+          // 自動ロックオン出現設定がONの場合、100%ロックで自動出現
+          if (autoScanEnabled && candidateStreak >= REQUIRED_STREAK && autoScanTriggeredForId !== rawDetected.id) {
+            autoScanTriggeredForId = rawDetected.id;
+            discoverAndSpawnCountry(rawDetected);
+          }
+        } else {
+          candidateCountryId = null;
+          candidateStreak = 0;
+          autoScanTriggeredForId = null;
+          updateScannerUI(null, 0);
+        }
+      }, 280);
+    }
+
+    /* ==========================================================================
+       6. 図鑑保存・記録＆PBPoint報酬付与
+       ========================================================================== */
+    const STORAGE_DEX_KEY = 'cb_ar_hunter_dex_v1';
+    const caughtSet = new Set();
+
+    function loadDexStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DEX_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) arr.forEach(id => caughtSet.add(id));
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      updateDexCounters();
+    }
+
+    function saveDexStorage() {
+      try {
+        localStorage.setItem(STORAGE_DEX_KEY, JSON.stringify([...caughtSet]));
+      } catch (e) {
+        console.warn(e);
+      }
+      updateDexCounters();
+    }
+
+    function updateDexCounters() {
+      const total = COUNTRIES.length;
+      const count = caughtSet.size;
+      document.getElementById('title-dex-count').textContent = `${count}/${total}`;
+      document.getElementById('hud-dex-count').textContent = `${count}/${total}`;
+      document.getElementById('modal-dex-progress').textContent = `${count}/${total}`;
+    }
+
+    async function discoverAndSpawnCountry(country) {
+      SoundFX.playScanSuccess();
+      const isNew = !caughtSet.has(country.id);
+
+      await spawnCountryballOnFloor(country);
+
+      const previewCanvas = document.getElementById('capture-preview-canvas');
+      const flagImg = await fetchFlagImage(country.id);
+      renderCountryballToCanvas(previewCanvas, country, 'lol', flagImg);
+
+      document.getElementById('capture-badge').textContent = isNew ? 'NEW DISCOVERY' : 'SUMMONED';
+      document.getElementById('capture-title').textContent = `${country.emoji} ${country.name}ボール 出現！`;
+      document.getElementById('capture-desc').textContent = isNew
+        ? 'まちなかの国旗を読み取り、図鑑に新しく記録しました！'
+        : '記録済みのカントリーボールをARの床に呼び出しました！';
+
+      const rewardChip = document.getElementById('capture-reward-chip');
+      if (isNew) {
+        caughtSet.add(country.id);
+        saveDexStorage();
+        if (pbAvailable) {
+          try {
+            await pbAdd(10, `カントリーボールAR(${country.name})`);
+            rewardChip.textContent = '初発見ボーナス！ PBPoint +10 P 獲得！';
+          } catch (e) {
+            console.error(e);
+            showPBPointError();
+            rewardChip.textContent = 'PBPoint接続エラー（図鑑には記録完了）';
+          }
+        } else {
+          rewardChip.textContent = '図鑑に記録完了！（PBPoint未接続）';
+        }
+      } else {
+        rewardChip.textContent = '図鑑記録済み（床でタップして観察しよう）';
+      }
+
+      openModal('modal-capture');
+    }
+
+    /* ==========================================================================
+       7. UI構築（ロゴボール・図鑑グリッド・モーダル制御）
+       ========================================================================== */
+    function renderLogoBalls() {
+      const jp = COUNTRIES.find(c => c.id === 'jp');
+      const pl = COUNTRIES.find(c => c.id === 'pl');
+      const fr = COUNTRIES.find(c => c.id === 'fr');
+      renderCountryballToCanvas(document.getElementById('logo-ball-jp'), jp, 'smile', null);
+      renderCountryballToCanvas(document.getElementById('logo-ball-pl'), pl, 'lol', null);
+      renderCountryballToCanvas(document.getElementById('logo-ball-fr'), fr, 'normal', null);
+
+      Promise.all([fetchFlagImage('jp'), fetchFlagImage('fr')]).then(([jpImg, frImg]) => {
+        renderCountryballToCanvas(document.getElementById('logo-ball-jp'), jp, 'smile', jpImg);
+        renderCountryballToCanvas(document.getElementById('logo-ball-pl'), pl, 'lol', null);
+        renderCountryballToCanvas(document.getElementById('logo-ball-fr'), fr, 'normal', frImg);
+      });
+    }
+
+    function buildDexGrid() {
+      const grid = document.getElementById('dex-grid');
+      grid.innerHTML = '';
+      COUNTRIES.forEach(c => {
+        const caught = caughtSet.has(c.id);
+        const card = document.createElement('div');
+        card.className = 'dex-card ' + (caught ? 'caught' : 'locked');
+
+        const cv = document.createElement('canvas');
+        cv.width = 120;
+        cv.height = 120;
+        renderCountryballToCanvas(cv, c, caught ? 'smile' : 'normal', flagImageCache.get(c.id) || null);
+        fetchFlagImage(c.id).then(img => {
+          if (img) renderCountryballToCanvas(cv, c, caught ? 'smile' : 'normal', img);
+        });
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'c-name';
+        nameEl.textContent = caught ? `${c.emoji} ${c.name}` : '？？？';
+
+        const stEl = document.createElement('div');
+        stEl.className = 'c-status';
+        stEl.textContent = caught ? '記録済・床に召喚' : '未発見';
+
+        card.append(cv, nameEl, stEl);
+        card.addEventListener('click', () => {
+          if (!caught) {
+            SoundFX.playError();
+            showToast('未発見です！カメラでまちなかの国旗を読み取ろう');
+            return;
+          }
+          SoundFX.playBoing();
+          closeModal('modal-dex');
+          enterARMode();
+          spawnCountryballOnFloor(c);
+          showToast(`${c.emoji} ${c.name}ボールをARの床に呼び出しました！`);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    async function enterARMode() {
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('ar-hud').classList.remove('hidden');
+      setupDeviceOrientationAR();
+      if (!cameraActive) {
+        await startCameraStream();
+      }
+      startLiveDetectionLoop();
+    }
+
+    function returnToTitle() {
+      document.getElementById('ar-hud').classList.add('hidden');
+      document.getElementById('title-screen').classList.remove('hidden');
+      if (autoScanTimer) clearInterval(autoScanTimer);
+    }
+
+    /* ==========================================================================
+       8. イベントバインド＆初期化
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', async () => {
+      buildAllFlagTemplates();
+      loadDexStorage();
+      init3DScene();
+      animateLoop();
+
+      initPBPoint();
+      await initCountryballAssets();
+      renderLogoBalls();
+
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        SoundFX.playClick();
+        enterARMode();
+      });
+
+      // 国旗を読み取るボタン：ロックオン完了している時のみ出現させる
+      document.getElementById('btn-scan-flag').addEventListener('click', () => {
+        if (!currentDetectedCountry) {
+          SoundFX.playError();
+          showToast('国旗がロックオンされていません！枠内に国旗を合わせてください');
+          return;
+        }
+        const target = currentDetectedCountry;
+        candidateStreak = 0;
+        currentDetectedCountry = null;
+        discoverAndSpawnCountry(target);
+      });
+
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        SoundFX.playClick();
+        openModal('modal-settings');
+      });
+      document.getElementById('btn-title-dex').addEventListener('click', () => {
+        SoundFX.playClick();
+        buildDexGrid();
+        openModal('modal-dex');
+      });
+      document.getElementById('btn-title-howto').addEventListener('click', () => {
+        SoundFX.playClick();
+        openModal('modal-howto');
+      });
+
+      document.getElementById('btn-hud-home').addEventListener('click', () => {
+        SoundFX.playClick();
+        returnToTitle();
+      });
+      document.getElementById('btn-hud-dex').addEventListener('click', () => {
+        SoundFX.playClick();
+        buildDexGrid();
+        openModal('modal-dex');
+      });
+
+      document.getElementById('btn-reset-ar').addEventListener('click', () => {
+        SoundFX.playClick();
+        resetARFloorAnchor();
+      });
+      document.getElementById('btn-clear-floor').addEventListener('click', () => {
+        SoundFX.playClick();
+        clearFloorBalls();
+      });
+      document.getElementById('btn-close-capture').addEventListener('click', () => {
+        SoundFX.playClick();
+        closeModal('modal-capture');
+      });
+
+      document.getElementById('set-sound').addEventListener('change', e => {
+        SoundFX.enabled = e.target.checked;
+        if (SoundFX.enabled) SoundFX.playClick();
+      });
+      document.getElementById('set-grid').addEventListener('change', e => {
+        if (gridHelper) gridHelper.visible = e.target.checked;
+      });
+      document.getElementById('set-gyro').addEventListener('change', e => {
+        gyroEnabled = e.target.checked;
+      });
+      document.getElementById('set-autoscan').addEventListener('change', e => {
+        autoScanEnabled = e.target.checked;
+        if (autoScanEnabled) showToast('自動ロックオン出現をONにしました');
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.playClick();
+          closeModal(btn.getAttribute('data-close'));
+        });
+      });
+    });
+  </script>
+</body>
+</html>
