@@ -1,0 +1,2198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 大晦日振り返り RECAP | PB Park</title>
+
+  <!-- Google Fonts: ポップで丸みがあり視認性の高い日本語書体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js (効果音生成用・外部音声ファイル不使用) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- PBPoint API (仕様に基づき絶対パス固定・フォールバックなし) -->
+  <script src="/pbpark/points/points.js"></script>
+
+  <style>
+    /* ================================
+       全体テーマ・カスタムフォント設定
+       ================================ */
+    :root {
+      --pop-ink: #0f172a;
+      --card-shadow: 0 8px 0 rgba(15, 23, 42, 0.92), 0 18px 34px rgba(15, 23, 42, 0.22);
+      --btn-shadow: 0 5px 0 rgba(15, 23, 42, 0.95);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      font-family: 'M PLUS Rounded 1c', system-ui, -apple-system, sans-serif;
+      color: var(--pop-ink);
+      background: #9ce0ff;
+      user-select: none;
+    }
+
+    .font-display {
+      font-family: 'Dela Gothic One', 'M PLUS Rounded 1c', sans-serif;
+    }
+
+    /* 背景テーマの滑らかな遷移 */
+    .stage-bg {
+      transition: background 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      min-height: 100dvh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 背景の浮遊オーブ＆ドットパターン */
+    .bg-dots {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.38) 2px, transparent 2px);
+      background-size: 26px 26px;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      50% { transform: translate(12px, -18px) rotate(8deg); }
+    }
+    .float-orb {
+      animation: floatSlow 9s ease-in-out infinite;
+    }
+
+    /* ================================
+       添付画像オマージュ：ぷっくり光沢・チャーム・フキダシ
+       ================================ */
+    .pop-card {
+      border: 3px solid var(--pop-ink);
+      box-shadow: var(--card-shadow);
+      border-radius: 26px;
+      position: relative;
+    }
+
+    .pop-bubble-title {
+      background: #ffffff;
+      border: 3px solid var(--pop-ink);
+      border-radius: 999px;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.9);
+      position: relative;
+    }
+
+    /* 立体グロス・カプセルブロック（トピックタワー用） */
+    .gloss-block {
+      border: 2.5px solid rgba(15, 23, 42, 0.18);
+      box-shadow:
+        inset 0 6px 10px rgba(255, 255, 255, 0.58),
+        inset 0 -8px 14px rgba(0, 0, 0, 0.18),
+        0 8px 18px rgba(15, 23, 42, 0.18);
+      position: relative;
+      overflow: hidden;
+    }
+    .gloss-block::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 12%;
+      right: 12%;
+      height: 28%;
+      border-radius: 999px;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.65), rgba(255,255,255,0.05));
+      pointer-events: none;
+    }
+
+    /* 右上ゆらゆらチャーム */
+    @keyframes swingCharm {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(7deg); }
+    }
+    .charm-swing {
+      transform-origin: top center;
+      animation: swingCharm 3.2s ease-in-out infinite;
+    }
+
+    /* ポップボタン */
+    .pop-btn {
+      border: 2.5px solid var(--pop-ink);
+      box-shadow: var(--btn-shadow);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .pop-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 7px 0 rgba(15, 23, 42, 0.95);
+    }
+    .pop-btn:active:not(:disabled) {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.95);
+    }
+    .pop-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.4);
+    }
+
+    /* ================================
+       緩急のある登場・強調アニメーション
+       ================================ */
+    @keyframes popSlideIn {
+      0% { opacity: 0; transform: translateY(28px) scale(0.92); }
+      65% { opacity: 1; transform: translateY(-6px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .anim-slide-in {
+      animation: popSlideIn 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popZoom {
+      0% { opacity: 0; transform: scale(0.6) rotate(-4deg); }
+      65% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .anim-zoom {
+      animation: popZoom 0.68s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes towerDrop {
+      0% { opacity: 0; transform: translateY(-60px) scale(0.86); }
+      60% { opacity: 1; transform: translateY(8px) scale(1.04, 0.94); }
+      82% { transform: translateY(-4px) scale(0.98, 1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .anim-tower-drop {
+      opacity: 0;
+      animation: towerDrop 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes topicPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .topic-active {
+      border-color: #ef4444 !important;
+      background: linear-gradient(135deg, #fff7ed 0%, #fef08a 100%) !important;
+      box-shadow: 0 0 0 3px #f97316, 0 8px 18px rgba(249, 115, 22, 0.28) !important;
+      animation: topicPulse 1.4s ease-in-out infinite;
+    }
+
+    /* しゃべっているボールのバウンス */
+    @keyframes talkBounce {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      35% { transform: translateY(-13px) scale(0.96, 1.06); }
+      65% { transform: translateY(2px) scale(1.04, 0.95); }
+    }
+    .ball-talking {
+      animation: talkBounce 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    }
+
+    @keyframes idleBreathe {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.015, 0.988); }
+    }
+    .ball-idle {
+      animation: idleBreathe 2.6s ease-in-out infinite;
+    }
+
+    /* タッチ時のポンッ！ */
+    @keyframes touchJump {
+      0% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(1.22, 0.82) translateY(6px); }
+      60% { transform: scale(0.94, 1.18) translateY(-20px) rotate(-6deg); }
+      85% { transform: scale(1.06, 0.95) rotate(4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .ball-touched-jump {
+      animation: touchJump 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ひょっこりゲスト出現 */
+    @keyframes peekInLeft {
+      0% { transform: translateX(-110%) rotate(-24deg); opacity: 0; }
+      70% { transform: translateX(8%) rotate(8deg); opacity: 1; }
+      100% { transform: translateX(0%) rotate(4deg); opacity: 1; }
+    }
+    @keyframes peekInRight {
+      0% { transform: translateX(110%) rotate(24deg); opacity: 0; }
+      70% { transform: translateX(-8%) rotate(-8deg); opacity: 1; }
+      100% { transform: translateX(0%) rotate(-4deg); opacity: 1; }
+    }
+    .peek-left { animation: peekInLeft 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .peek-right { animation: peekInRight 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    /* 「タッチしてね！」のふわふわバッジ */
+    @keyframes wiggleBadge {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-4px) rotate(3deg); }
+    }
+    .badge-wiggle {
+      animation: wiggleBadge 1.5s ease-in-out infinite;
+    }
+
+    /* ありがとうフキダシ */
+    @keyframes greetPop {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.5); }
+      18% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); }
+      28% { transform: translate(-50%, -4px) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -26px) scale(0.85); }
+    }
+    .greet-toast {
+      animation: greetPop 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 紙吹雪キャンバス */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* スクロールバー美化（カード内スクロール用） */
+    .nice-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .nice-scroll::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.25);
+      border-radius: 999px;
+    }
+
+    /* セリフボックスのしっぽ */
+    .dialogue-box {
+      position: relative;
+      border: 3px solid var(--pop-ink);
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.9);
+      border-radius: 22px;
+      background: #ffffff;
+    }
+
+    .ball-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      outline: none;
+      transition: transform 0.16s ease;
+    }
+    .ball-btn:hover {
+      filter: brightness(1.05);
+    }
+
+    /* 2026 キラキラテキスト */
+    .text-stroke-pop {
+      -webkit-text-stroke: 3px #0f172a;
+      paint-order: stroke fill;
+      text-shadow: 0 6px 0 #0f172a;
+    }
+    .text-stroke-sm {
+      -webkit-text-stroke: 2px #0f172a;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 0 #0f172a;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景BGM（ユーザー指定URL） -->
+  <audio id="bgm-audio" loop preload="auto" src="https://raw.githubusercontent.com/PolandBallHub-Operator/gittle/refs/heads/main/Measured_Calm.mp3"></audio>
+
+  <!-- 紙吹雪・タッチキラキラ演出用キャンバス -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- メインステージ -->
+  <div id="stage" class="stage-bg bg-dots flex flex-col justify-between items-center px-3 py-3 sm:px-5 sm:py-4">
+
+    <!-- 背景デコレーション（オーブ＆図形） -->
+    <div id="bg-decor" class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+      <div class="float-orb absolute -top-12 -left-12 w-48 h-48 rounded-full bg-white/30 blur-xl"></div>
+      <div class="float-orb absolute top-1/3 -right-14 w-56 h-56 rounded-full bg-yellow-200/35 blur-xl" style="animation-delay:-3s;"></div>
+      <div class="float-orb absolute -bottom-16 left-1/4 w-64 h-64 rounded-full bg-pink-200/30 blur-2xl" style="animation-delay:-5s;"></div>
+    </div>
+
+    <!-- ================================
+         上部HUD：進捗バー・タッチ進捗・PBPoint・操作ボタン
+         ================================ -->
+    <header class="relative z-30 w-full max-w-3xl flex flex-col gap-2">
+      <!-- YouTube Recap / ストーリー風セグメント進捗バー -->
+      <div id="story-progress" class="flex items-center gap-1 w-full px-0.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- 左：タッチ収集カウンター ＆ PBPoint表示 -->
+        <div class="flex items-center gap-2">
+          <button id="btn-open-balls" class="pop-btn bg-white text-slate-900 rounded-full px-3 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5" title="登場ボール一覧">
+            <span>🌍</span>
+            <span id="touch-counter">0 / 10</span>
+            <span class="hidden sm:inline text-[11px] bg-amber-300 px-1.5 py-0.5 rounded-full border border-slate-900">コンプ1,200PT</span>
+          </button>
+
+          <div id="pb-status-pill" class="bg-slate-900/90 text-white border-2 border-white rounded-full px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5 shadow">
+            <span class="text-yellow-300">●</span>
+            <span id="pb-balance-text">PB読込中…</span>
+          </div>
+        </div>
+
+        <!-- 右：全52話題リスト・BGM・オート再生 -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-open-catalog" class="pop-btn bg-yellow-300 text-slate-900 rounded-full px-3 py-1.5 text-xs font-extrabold" title="2026年 話題総まとめ">
+            📋 一覧
+          </button>
+          <button id="btn-toggle-auto" class="pop-btn bg-emerald-300 text-slate-900 rounded-full px-3 py-1.5 text-xs font-extrabold" title="自動でおしゃべり">
+            ▶ 自動: OFF
+          </button>
+          <button id="btn-toggle-bgm" class="pop-btn bg-white text-slate-900 rounded-full px-2.5 py-1.5 text-xs font-extrabold" title="BGM オン/オフ">
+            🔊
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================================
+         中央メインコンテンツ（カードステージ）
+         ================================ -->
+    <main class="relative z-20 w-full max-w-3xl flex-1 flex flex-col justify-center items-center my-2 sm:my-3">
+
+      <!-- ゆらゆらチャーム（添付画像オマージュ・右上飾り） -->
+      <div class="hidden sm:flex flex-col items-center pointer-events-none absolute -top-2 -right-3 md:-right-10 z-30 charm-swing">
+        <div class="w-1 h-6 bg-red-500 border border-slate-900 rounded-full"></div>
+        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-sky-300 via-blue-500 to-purple-500 border-[3px] border-slate-900 shadow-lg flex items-center justify-center relative">
+          <div class="flex gap-1.5 -mt-1">
+            <span class="w-1.5 h-3 bg-white rounded-full border border-slate-900"></span>
+            <span class="w-1.5 h-3 bg-white rounded-full border border-slate-900"></span>
+          </div>
+          <span class="absolute top-1 left-2 w-3 h-2 bg-white/60 rounded-full rotate-[-20deg]"></span>
+        </div>
+        <div class="w-0.5 h-2.5 bg-slate-900"></div>
+        <div class="bg-red-500 text-white font-display text-[10px] px-2 py-0.5 rounded-md border-2 border-slate-900 shadow">
+          2026
+        </div>
+      </div>
+
+      <!-- スライド表示領域 -->
+      <div id="slide-container" class="w-full"></div>
+
+      <!-- ポーランドボール交流ステージ（タイトル画面以外で表示） -->
+      <section id="ball-arena" class="hidden w-full mt-3 sm:mt-4">
+        <!-- ひょっこりゲスト＆メインボールの配置エリア -->
+        <div class="relative w-full h-[146px] sm:h-[168px] flex items-end justify-between px-1 sm:px-6 overflow-visible">
+
+          <!-- ひょっこりゲスト（左側出現用） -->
+          <div id="guest-left-slot" class="relative z-20 flex flex-col items-center justify-end w-20 sm:w-28 -mr-4 sm:mr-0"></div>
+
+          <!-- メイン：日本ボール -->
+          <div id="main-jp-slot" class="relative z-30 flex flex-col items-center justify-end">
+            <button id="btn-ball-jp" class="ball-btn ball-idle" aria-label="日本ボールをタッチ">
+              <canvas id="canvas-jp" class="w-[116px] h-[116px] sm:w-[138px] sm:h-[138px] block"></canvas>
+              <span id="badge-jp" class="badge-wiggle absolute -top-2 -left-1 bg-yellow-300 border-2 border-slate-900 text-[10px] font-black px-1.5 py-0.5 rounded-full shadow">タッチ!</span>
+              <span id="done-jp" class="hidden absolute bottom-1 right-1 bg-emerald-400 border-2 border-slate-900 text-[11px] font-black w-6 h-6 rounded-full flex items-center justify-center shadow">✓</span>
+            </button>
+            <span class="bg-white/95 border-2 border-slate-900 rounded-full px-2.5 py-0.5 text-[11px] font-black -mt-2 shadow">🇯🇵 日本</span>
+          </div>
+
+          <!-- メイン：中国ボール -->
+          <div id="main-cn-slot" class="relative z-30 flex flex-col items-center justify-end">
+            <button id="btn-ball-cn" class="ball-btn ball-idle" aria-label="中国ボールをタッチ">
+              <canvas id="canvas-cn" class="w-[116px] h-[116px] sm:w-[138px] sm:h-[138px] block"></canvas>
+              <span id="badge-cn" class="badge-wiggle absolute -top-2 -right-1 bg-yellow-300 border-2 border-slate-900 text-[10px] font-black px-1.5 py-0.5 rounded-full shadow">タッチ!</span>
+              <span id="done-cn" class="hidden absolute bottom-1 left-1 bg-emerald-400 border-2 border-slate-900 text-[11px] font-black w-6 h-6 rounded-full flex items-center justify-center shadow">✓</span>
+            </button>
+            <span class="bg-white/95 border-2 border-slate-900 rounded-full px-2.5 py-0.5 text-[11px] font-black -mt-2 shadow">🇨🇳 中国</span>
+          </div>
+
+          <!-- ひょっこりゲスト（右側出現用） -->
+          <div id="guest-right-slot" class="relative z-20 flex flex-col items-center justify-end w-20 sm:w-28 -ml-4 sm:ml-0"></div>
+        </div>
+
+        <!-- セリフ吹き出しボックス -->
+        <div id="dialogue-box" class="dialogue-box mt-2 p-3 sm:p-4 cursor-pointer select-none" title="タップして次のセリフへ">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span id="speaker-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-2 border-slate-900 text-xs font-black bg-red-100 text-slate-900">
+                🇯🇵 日本
+              </span>
+              <span id="line-counter" class="text-[11px] font-extrabold text-slate-500">1 / 1</span>
+            </div>
+            <span id="next-hint" class="text-[11px] font-black text-sky-600 animate-pulse">タップで続き ▶</span>
+          </div>
+          <p id="dialogue-text" class="text-sm sm:text-base font-extrabold leading-relaxed text-slate-900 min-h-[2.8em]"></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================================
+         下部ナビゲーションバー
+         ================================ -->
+    <footer id="nav-footer" class="relative z-30 w-full max-w-3xl flex items-center justify-between gap-2 pt-1 pb-1">
+      <button id="btn-prev" class="pop-btn bg-white text-slate-900 rounded-2xl px-4 py-2.5 text-sm font-black flex items-center gap-1">
+        ◀ <span class="hidden sm:inline">前の章</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-next-line" class="pop-btn bg-sky-400 text-slate-900 rounded-2xl px-4 sm:px-6 py-2.5 text-sm font-black">
+          次のセリフ 💬
+        </button>
+      </div>
+
+      <button id="btn-next" class="pop-btn bg-amber-300 text-slate-900 rounded-2xl px-4 py-2.5 text-sm font-black flex items-center gap-1">
+        <span class="hidden sm:inline">次の章</span> ▶
+      </button>
+    </footer>
+  </div>
+
+  <!-- ================================
+       モーダル：登場ボール＆タッチ進捗一覧
+       ================================ -->
+  <div id="modal-balls" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pop-card bg-white w-full max-w-lg max-h-[85vh] flex flex-col p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-display text-xl text-slate-900">登場ボール図鑑</h2>
+          <p class="text-xs font-bold text-slate-600">全10体をタッチすると最後の報酬が 900PT → <span class="text-rose-600 font-black">1,200PT</span> にアップ！</p>
+        </div>
+        <button id="btn-close-balls" class="pop-btn bg-slate-100 rounded-full w-9 h-9 font-black text-slate-900">✕</button>
+      </div>
+      <div id="balls-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 overflow-y-auto nice-scroll pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ================================
+       モーダル：2026年 全話題早見リスト
+       ================================ -->
+  <div id="modal-catalog" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pop-card bg-white w-full max-w-2xl max-h-[86vh] flex flex-col p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-display text-xl text-slate-900">2026年 話題・流行 総おさらい</h2>
+          <p class="text-xs font-bold text-slate-600">全ジャンル網羅リスト（タップで該当チャプターへジャンプ）</p>
+        </div>
+        <button id="btn-close-catalog" class="pop-btn bg-slate-100 rounded-full w-9 h-9 font-black text-slate-900">✕</button>
+      </div>
+      <div id="catalog-list" class="overflow-y-auto nice-scroll pr-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ================================
+       トースト（各国の「ありがとう」吹き出し通知）
+       ================================ -->
+  <div id="greet-layer" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
+
+  <!-- ================================
+       軽量メッセージ通知（alert()代わり）
+       ================================ -->
+  <div id="app-toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] bg-slate-900 text-white border-2 border-yellow-300 px-4 py-2 rounded-full text-xs sm:text-sm font-black shadow-xl"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+       1. PBPoint API ラッパー（pbpoint-api.md 準拠・フォールバックなし）
+       ===================================================================== */
+    const PB = window.PBPoints || window.PointsSystem || null;
+    const PB_CLAIM_KEY = 'pbpark_recap2026_claimed_once_v1';
+    const pbState = {
+      connected: false,
+      error: false,
+      balance: null,
+      claiming: false,
+      claimed: false
+    };
+
+    try {
+      pbState.claimed = localStorage.getItem(PB_CLAIM_KEY) === '1';
+    } catch {
+      pbState.claimed = false;
+    }
+
+    async function pbGet() {
+      if (!PB) throw new Error('PBPoint API not found');
+      const v = Number(await PB.get());
+      if (!Number.isFinite(v)) throw new Error('invalid points');
+      return v;
+    }
+
+    async function pbAdd(amount, reason) {
+      if (!PB) throw new Error('PBPoint API not found');
+      await PB.add(Math.trunc(amount), reason);
+    }
+
+    function updatePbUI() {
+      const pill = document.getElementById('pb-status-pill');
+      const text = document.getElementById('pb-balance-text');
+      if (pbState.error || !pbState.connected) {
+        pill.className = 'bg-rose-600 text-white border-2 border-white rounded-full px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5 shadow';
+        text.textContent = 'PBエラー';
+      } else {
+        pill.className = 'bg-slate-900/90 text-white border-2 border-white rounded-full px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5 shadow';
+        text.textContent = `${Number(pbState.balance).toLocaleString()} PT`;
+      }
+
+      // フィナーレ画面の受取UIが表示中なら同期更新
+      const claimBtn = document.getElementById('btn-claim-pb');
+      const claimMsg = document.getElementById('pb-claim-message');
+      if (claimBtn && claimMsg) {
+        const allTouched = touchedBalls.size === BALL_IDS.length;
+        const reward = allTouched ? 1200 : 900;
+        if (pbState.error || !pbState.connected) {
+          claimBtn.disabled = true;
+          claimBtn.textContent = 'エラー（PBPoint接続不可）';
+          claimMsg.textContent = 'PBPoint APIに接続できないため、ポイント受取は無効化されています。';
+          claimMsg.className = 'text-xs font-extrabold text-rose-700 mt-2';
+        } else if (pbState.claimed) {
+          claimBtn.disabled = true;
+          claimBtn.textContent = 'お礼ポイント 受取済み ✓';
+          claimMsg.textContent = '今年もありがとう！また2027年もよろしくお願いします！';
+          claimMsg.className = 'text-xs font-extrabold text-emerald-700 mt-2';
+        } else if (pbState.claiming) {
+          claimBtn.disabled = true;
+          claimBtn.textContent = '付与処理中…';
+        } else {
+          claimBtn.disabled = false;
+          claimBtn.textContent = `「今年のお礼！」 ${Number(reward).toLocaleString()} PT を受け取る`;
+          claimMsg.textContent = allTouched
+            ? '🎉 全10ボールタッチ達成！最大ボーナス 1,200 PT が受け取れます！（1回限り）'
+            : `※あと ${BALL_IDS.length - touchedBalls.size} 体タッチすると 1,200 PT にアップ！（受取は1回限り）`;
+          claimMsg.className = allTouched
+            ? 'text-xs font-black text-rose-600 mt-2'
+            : 'text-xs font-extrabold text-slate-700 mt-2';
+        }
+      }
+    }
+
+    (async () => {
+      try {
+        const v = await pbGet();
+        pbState.connected = true;
+        pbState.error = false;
+        pbState.balance = v;
+        if (PB && typeof PB.onChange === 'function') {
+          PB.onChange(p => {
+            const np = Number(p);
+            if (Number.isFinite(np)) {
+              pbState.balance = np;
+              updatePbUI();
+            }
+          });
+        }
+      } catch (e) {
+        console.error('[PBPoint]', e);
+        pbState.connected = false;
+        pbState.error = true;
+      }
+      updatePbUI();
+    })();
+
+    async function claimRewardPoints() {
+      if (pbState.error || !pbState.connected || pbState.claimed || pbState.claiming) return;
+      const allTouched = touchedBalls.size === BALL_IDS.length;
+      const reward = allTouched ? 1200 : 900;
+      const reason = allTouched
+        ? '2026大晦日振り返り ボールタッチ特典(1,200PT)'
+        : '2026大晦日振り返り 今年のお礼(900PT)';
+      pbState.claiming = true;
+      updatePbUI();
+      try {
+        // ① 先に add を実行し、成功した場合のみ受取済みフラグを保存
+        await pbAdd(reward, reason);
+        try { localStorage.setItem(PB_CLAIM_KEY, '1'); } catch {}
+        pbState.claimed = true;
+        // 残高を最新値で再取得
+        try { pbState.balance = await pbGet(); } catch {}
+        playSfx('fanfare');
+        launchConfetti(140);
+        showToast(`🎁 ${Number(reward).toLocaleString()} PT を受け取りました！今年もありがとう！`);
+      } catch (e) {
+        console.error('[PBPoint add error]', e);
+        pbState.error = true;
+        showToast('エラー：ポイントの付与に失敗しました');
+      } finally {
+        pbState.claiming = false;
+        updatePbUI();
+      }
+    }
+
+    /* =====================================================================
+       2. 登場する国ボールデータ（全10体・タッチでその国の言語でお礼！）
+       ===================================================================== */
+    const COUNTRIES = {
+      jp: {
+        id: 'jp', name: '日本', flag: '🇯🇵', badgeBg: 'bg-rose-100',
+        greetNative: '今年もありがとう！よいお年を！',
+        greetSub: '2027年もよろしくね！',
+        fallbackDraw: (ctx, b) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(b.x - 10, b.y, b.w + 20, b.h);
+          ctx.fillStyle = '#bc002d';
+          ctx.beginPath();
+          ctx.arc(b.x + b.w / 2, b.y + b.h / 2, b.h * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      },
+      cn: {
+        id: 'cn', name: '中国', flag: '🇨🇳', badgeBg: 'bg-red-200',
+        greetNative: '今年也谢谢你！新年快乐！',
+        greetSub: '（僕の大晦日＝春節はちょっと先だけどね！）',
+        fallbackDraw: (ctx, b) => {
+          ctx.fillStyle = '#de2910';
+          ctx.fillRect(b.x - 10, b.y, b.w + 20, b.h);
+          ctx.fillStyle = '#ffde00';
+          drawStar(ctx, b.x + b.w * 0.26, b.y + b.h * 0.34, 5, 16, 6);
+        }
+      },
+      us: {
+        id: 'us', name: 'アメリカ', flag: '🇺🇸', badgeBg: 'bg-blue-200',
+        greetNative: 'Thanks for this year! Happy New Year!',
+        greetSub: '今年もありがとう！よいお年を！',
+        fallbackDraw: (ctx, b) => {
+          for (let i = 0; i < 7; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#b22234' : '#ffffff';
+            ctx.fillRect(b.x - 10, b.y + (b.h / 7) * i, b.w + 20, b.h / 7 + 1);
+          }
+          ctx.fillStyle = '#3c3b6e';
+          ctx.fillRect(b.x - 10, b.y, b.w * 0.48, b.h * 0.54);
+        }
+      },
+      it: {
+        id: 'it', name: 'イタリア', flag: '🇮🇹', badgeBg: 'bg-emerald-100',
+        greetNative: "Grazie per quest'anno! Buon anno nuovo!",
+        greetSub: '今年もありがとう！五輪も最高だったね！',
+        fallbackDraw: (ctx, b) => {
+          const w3 = (b.w + 20) / 3;
+          ctx.fillStyle = '#009246'; ctx.fillRect(b.x - 10, b.y, w3, b.h);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x - 10 + w3, b.y, w3, b.h);
+          ctx.fillStyle = '#ce2b37'; ctx.fillRect(b.x - 10 + w3 * 2, b.y, w3, b.h);
+        }
+      },
+      tw: {
+        id: 'tw', name: '台湾', flag: '🇹🇼', badgeBg: 'bg-sky-100',
+        greetNative: '今年也謝謝你！新年快樂！',
+        greetSub: '熊本の工場もよろしくね！',
+        fallbackDraw: (ctx, b) => {
+          ctx.fillStyle = '#fe0000'; ctx.fillRect(b.x - 10, b.y, b.w + 20, b.h);
+          ctx.fillStyle = '#000095'; ctx.fillRect(b.x - 10, b.y, b.w * 0.52, b.h * 0.52);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(b.x + b.w * 0.25, b.y + b.h * 0.28, 12, 0, Math.PI * 2); ctx.fill();
+        }
+      },
+      id: {
+        id: 'id', name: 'インドネシア', flag: '🇮🇩', badgeBg: 'bg-orange-100',
+        greetNative: 'Terima kasih untuk tahun ini! Selamat Tahun Baru!',
+        greetSub: 'ボートレースダンス最高だったよ！',
+        fallbackDraw: (ctx, b) => {
+          ctx.fillStyle = '#ce1126'; ctx.fillRect(b.x - 10, b.y, b.w + 20, b.h / 2);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x - 10, b.y + b.h / 2, b.w + 20, b.h / 2);
+        }
+      },
+      kr: {
+        id: 'kr', name: '韓国', flag: '🇰🇷', badgeBg: 'bg-indigo-100',
+        greetNative: '올해도 고마워요! 새해 복 많이 받으세요!',
+        greetSub: '今年もありがとう！よいお年を！',
+        fallbackDraw: (ctx, b) => {
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x - 10, b.y, b.w + 20, b.h);
+          const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+          ctx.fillStyle = '#cd2e3a'; ctx.beginPath(); ctx.arc(cx, cy, 24, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#0047a0'; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI); ctx.fill();
+        }
+      },
+      de: {
+        id: 'de', name: 'ドイツ', flag: '🇩🇪', badgeBg: 'bg-amber-200',
+        greetNative: 'Danke für dieses Jahr! Frohes neues Jahr!',
+        greetSub: 'カメラの写りも最高だったな！',
+        fallbackDraw: (ctx, b) => {
+          const h3 = b.h / 3;
+          ctx.fillStyle = '#000000'; ctx.fillRect(b.x - 10, b.y, b.w + 20, h3);
+          ctx.fillStyle = '#dd0000'; ctx.fillRect(b.x - 10, b.y + h3, b.w + 20, h3);
+          ctx.fillStyle = '#ffce00'; ctx.fillRect(b.x - 10, b.y + h3 * 2, b.w + 20, h3);
+        }
+      },
+      eu: {
+        id: 'eu', name: 'EU（欧州）', flag: '🇪🇺', badgeBg: 'bg-blue-100',
+        greetNative: 'Merci! Danke! Grazie! Happy New Year!',
+        greetSub: '今年もありがとう！よいお年を！',
+        fallbackDraw: (ctx, b) => {
+          ctx.fillStyle = '#003399'; ctx.fillRect(b.x - 10, b.y, b.w + 20, b.h);
+          ctx.fillStyle = '#ffcc00';
+          const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+          for (let i = 0; i < 12; i++) {
+            const ang = (Math.PI * 2 * i) / 12;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(ang) * 32, cy + Math.sin(ang) * 32, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      },
+      ir: {
+        id: 'ir', name: 'イラン', flag: '🇮🇷', badgeBg: 'bg-lime-100',
+        greetNative: 'ممنون بابت امسال! سال نو مبارک!',
+        greetSub: '今年もありがとう！来年は穏やかに…！',
+        fallbackDraw: (ctx, b) => {
+          const h3 = b.h / 3;
+          ctx.fillStyle = '#239f40'; ctx.fillRect(b.x - 10, b.y, b.w + 20, h3);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x - 10, b.y + h3, b.w + 20, h3);
+          ctx.fillStyle = '#da0000'; ctx.fillRect(b.x - 10, b.y + h3 * 2, b.w + 20, h3);
+        }
+      }
+    };
+    const BALL_IDS = Object.keys(COUNTRIES);
+    const touchedBalls = new Set();
+
+    function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+      let rot = Math.PI / 2 * 3, step = Math.PI / spikes;
+      ctx.beginPath(); ctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR); rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR); rot += step;
+      }
+      ctx.closePath(); ctx.fill();
+    }
+
+    /* =====================================================================
+       3. Countryball 素材ローダー＆目の軸移動付きレンダラー
+          （添付 poladball-display のロジックを拡張）
+       ===================================================================== */
+    const PB_BASE = 'https://raw.githubusercontent.com/PolandBallHub-Operator/pbpark/refs/heads/main/AI/historyai/';
+    const eyeFiles = { normal: 'eye.png', anger: 'anger.png', lol: 'lol.png', sad: 'sad.png', smile: 'smile.png' };
+    // 中国など左上カントンが重要な国は左寄せ
+    const CANTON_ALIGN = { cn: 'left', us: 'left', tw: 'left' };
+    let ballAssets = null;
+    const flagCache = new Map();
+    const flagTasks = new Map();
+
+    function loadImg(url, cors = true) {
+      return new Promise(resolve => {
+        const i = new Image();
+        if (cors) i.crossOrigin = 'anonymous';
+        i.onload = () => resolve(i);
+        i.onerror = () => resolve(null);
+        i.src = url;
+      });
+    }
+
+    function connectedComponents(img, S) {
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, S, S);
+      const d = x.getImageData(0, 0, S, S).data, N = S * S;
+      const label = new Int32Array(N).fill(-1), comps = [];
+      for (let p = 0; p < N; p++) {
+        if (label[p] >= 0 || d[p * 4 + 3] >= 40) continue;
+        const id = comps.length, stack = [p]; label[p] = id;
+        let area = 0, edge = false;
+        while (stack.length) {
+          const q = stack.pop(), px = q % S, py = (q / S) | 0; area++;
+          if (!px || !py || px === S - 1 || py === S - 1) edge = true;
+          for (const n of [q - 1, q + 1, q - S, q + S]) {
+            if (n < 0 || n >= N || (n === q - 1 && px === 0) || (n === q + 1 && px === S - 1)) continue;
+            if (label[n] < 0 && d[n * 4 + 3] < 40) { label[n] = id; stack.push(n); }
+          }
+        }
+        comps.push({ id, area, edge });
+      }
+      return { label, comps };
+    }
+
+    async function loadBallAssets() {
+      const [frame, ...eyes] = await Promise.all([
+        loadImg(PB_BASE + 'frame.png'),
+        ...Object.values(eyeFiles).map(f => loadImg(PB_BASE + f))
+      ]);
+      if (!frame || !eyes[0]) return null;
+      const S = 220;
+      const fc = connectedComponents(frame, S);
+      const outside = new Set(fc.comps.filter(c => c.edge).map(c => c.id));
+      const mask = document.createElement('canvas'); mask.width = mask.height = S;
+      const mx = mask.getContext('2d'), md = mx.createImageData(S, S);
+      let x0 = S, y0 = S, x1 = 0, y1 = 0;
+      for (let p = 0; p < S * S; p++) {
+        if (!outside.has(fc.label[p])) {
+          md.data[p * 4 + 3] = 255;
+          const x = p % S, y = (p / S) | 0;
+          if (x < x0) x0 = x; if (x > x1) x1 = x;
+          if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+      mx.putImageData(md, 0, 0);
+
+      const eyeCanvases = {};
+      Object.keys(eyeFiles).forEach((k, j) => {
+        if (!eyes[j]) return;
+        const ec = connectedComponents(eyes[j], S);
+        const holes = ec.comps.filter(c => !c.edge && c.area > 80).sort((a, b) => a.area - b.area).slice(-2);
+        const ids = new Set(holes.map(c => c.id));
+        const cv = document.createElement('canvas'); cv.width = cv.height = S;
+        const cx = cv.getContext('2d'), im = cx.createImageData(S, S);
+        for (let p = 0; p < S * S; p++) {
+          if (ids.has(ec.label[p])) {
+            im.data[p * 4] = im.data[p * 4 + 1] = im.data[p * 4 + 2] = 255;
+            im.data[p * 4 + 3] = 255;
+          }
+        }
+        cx.putImageData(im, 0, 0);
+        cx.drawImage(eyes[j], 0, 0, S, S);
+        eyeCanvases[k] = cv;
+      });
+      return { frame, mask, eyes: eyeCanvases, body: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+    }
+
+    async function wikiFlagFallback(name) {
+      try {
+        const url = `https://ja.wikipedia.org/w/api.php?action=query&prop=pageimages&redirects=1&titles=${encodeURIComponent(name + 'の国旗')}&format=json&pithumbsize=320&origin=*`;
+        const r = await fetch(url);
+        if (!r.ok) return null;
+        const d = await r.json();
+        const page = Object.values(d.query?.pages || {})[0];
+        return page?.thumbnail?.source ? loadImg(page.thumbnail.source) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function getFlag(id) {
+      if (flagCache.has(id)) return flagCache.get(id);
+      if (flagTasks.has(id)) return flagTasks.get(id);
+      const task = (async () => {
+        let img = await loadImg(`https://flagcdn.com/w320/${id}.png`);
+        if (!img && COUNTRIES[id]) {
+          img = await wikiFlagFallback(COUNTRIES[id].name);
+        }
+        flagCache.set(id, img);
+        return img;
+      })();
+      flagTasks.set(id, task);
+      return task;
+    }
+
+    // 目のオフセット管理（各ボールが本体を軸に上下左右へ滑らかに視線移動！）
+    const eyeStates = {};
+    BALL_IDS.forEach(id => {
+      eyeStates[id] = { x: 0, y: 0, tx: 0, ty: 0, expr: 'normal' };
+    });
+
+    function paintBall(canvas, countryId, expr = 'normal', ex = 0, ey = 0) {
+      if (!canvas) return;
+      const S = 220;
+      if (canvas.width !== S || canvas.height !== S) {
+        canvas.width = S;
+        canvas.height = S;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, S, S);
+      const c = COUNTRIES[countryId];
+      const flag = flagCache.get(countryId) || null;
+
+      if (ballAssets) {
+        const tmp = document.createElement('canvas');
+        tmp.width = tmp.height = S;
+        const t = tmp.getContext('2d');
+        const b = ballAssets.body;
+
+        // 1. 旗ベース（わずかに視線方向と逆へ微動させて立体感を演出）
+        const flagParallaxX = -ex * 0.28;
+        const flagParallaxY = -ey * 0.22;
+        if (flag) {
+          const fw = b.w + 26;
+          const sc = Math.max(fw / flag.width, (b.h + 10) / flag.height);
+          const w = flag.width * sc;
+          const h = flag.height * sc;
+          const align = CANTON_ALIGN[countryId] || 'center';
+          const dx = align === 'left' ? 0 : align === 'right' ? fw - w : (fw - w) / 2;
+          t.drawImage(flag, b.x - 13 + dx + flagParallaxX, b.y - 5 + (b.h + 10 - h) / 2 + flagParallaxY, w, h);
+        } else if (c?.fallbackDraw) {
+          c.fallbackDraw(t, b);
+        } else {
+          t.fillStyle = '#cbd5e1';
+          t.fillRect(b.x - 10, b.y, b.w + 20, b.h);
+        }
+
+        // 2. マスクで切り抜き
+        t.globalCompositeOperation = 'destination-in';
+        t.drawImage(ballAssets.mask, 0, 0);
+
+        // 3. 目を本体マスク内にクリップしつつ上下左右に動かす（球面軸回転の表現）
+        t.globalCompositeOperation = 'source-atop';
+        const eyeImg = ballAssets.eyes[expr] || ballAssets.eyes.normal;
+        if (eyeImg) {
+          const cx = S / 2;
+          const cy = S / 2;
+          const scaleX = 1 - Math.min(0.08, Math.abs(ex) * 0.005);
+          const scaleY = 1 - Math.min(0.06, Math.abs(ey) * 0.004);
+          t.save();
+          t.translate(cx + ex, cy + ey);
+          t.scale(scaleX, scaleY);
+          t.drawImage(eyeImg, -cx, -cy);
+          t.restore();
+        }
+
+        // 4. 完成ボール＆外枠フレームを描画
+        ctx.drawImage(tmp, 0, 0);
+        ctx.drawImage(ballAssets.frame, 0, 0, S, S);
+      } else {
+        // アセット未読込／オフライン時の高品質フォールバックボール
+        const cx = S / 2, cy = S / 2, r = 82;
+        const b = { x: cx - r, y: cy - r, w: r * 2, h: r * 2 };
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+        if (flag) {
+          const fw = b.w + 18, sc = Math.max(fw / flag.width, b.h / flag.height);
+          const w = flag.width * sc, h = flag.height * sc;
+          const align = CANTON_ALIGN[countryId] || 'center';
+          const dx = align === 'left' ? 0 : (fw - w) / 2;
+          ctx.drawImage(flag, b.x - 9 + dx - ex * 0.25, b.y + (b.h - h) / 2 - ey * 0.2, w, h);
+        } else if (c?.fallbackDraw) {
+          c.fallbackDraw(ctx, b);
+        }
+        // 光沢シェード
+        const grad = ctx.createRadialGradient(cx - 28, cy - 30, 8, cx, cy, r);
+        grad.addColorStop(0, 'rgba(255,255,255,0.38)');
+        grad.addColorStop(0.6, 'rgba(255,255,255,0)');
+        grad.addColorStop(1, 'rgba(15,23,42,0.22)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        // 動く目
+        drawFallbackEyes(ctx, cx + ex, cy - 8 + ey, expr);
+        ctx.restore();
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawFallbackEyes(ctx, cx, cy, expr) {
+      const lx = cx - 24, rx = cx + 24;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4.5;
+      if (expr === 'lol' || expr === 'smile') {
+        [lx, rx].forEach(ex => {
+          ctx.beginPath();
+          ctx.arc(ex, cy + 4, 15, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+        });
+        return;
+      }
+      [lx, rx].forEach((ex, idx) => {
+        ctx.save();
+        ctx.translate(ex, cy);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, expr === 'sad' ? 12 : 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        if (expr === 'anger') {
+          ctx.beginPath();
+          ctx.moveTo(idx === 0 ? -14 : -12, idx === 0 ? -12 : -4);
+          ctx.lineTo(idx === 0 ? 12 : 14, idx === 0 ? -4 : -12);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    // 目の常時滑らか補間ループ（キョロキョロ＆会話視線＆マウス視線）
+    let pointerLookTimer = 0;
+    let pointerClientX = window.innerWidth / 2;
+    let pointerClientY = window.innerHeight / 2;
+
+    window.addEventListener('pointermove', (e) => {
+      pointerClientX = e.clientX;
+      pointerClientY = e.clientY;
+      pointerLookTimer = 110; // しばらくポインタ方向を少し見る
+    }, { passive: true });
+
+    let idleGazeTick = 0;
+    function animateEyesLoop() {
+      idleGazeTick++;
+      if (pointerLookTimer > 0) pointerLookTimer--;
+
+      // 現在の表示中ボールキャンバスを集めて再描画
+      const targets = [
+        { id: 'jp', el: document.getElementById('canvas-jp') },
+        { id: 'cn', el: document.getElementById('canvas-cn') },
+        { id: currentLeftGuest, el: document.getElementById('canvas-guest-left') },
+        { id: currentRightGuest, el: document.getElementById('canvas-guest-right') }
+      ];
+
+      // フィナーレ画面の集合ボールたちも含める
+      document.querySelectorAll('canvas[data-finale-ball]').forEach(cv => {
+        targets.push({ id: cv.dataset.finaleBall, el: cv });
+      });
+
+      const curSlide = SLIDES[slideIdx];
+      const curLine = curSlide?.dialogues?.[lineIdx];
+
+      for (const item of targets) {
+        if (!item.id || !item.el || !item.el.isConnected) continue;
+        const st = eyeStates[item.id];
+        if (!st) continue;
+
+        let tx = st.tx;
+        let ty = st.ty;
+
+        // しゃべっている／聞いている相手の方向を自然に見る
+        if (curLine && !item.el.dataset.finaleBall) {
+          if (item.id === 'jp') {
+            if (curLine.speaker === 'jp') {
+              tx = 9; ty = (curLine.look === 'up' ? -10 : curLine.look === 'down' ? 7 : -3);
+            } else {
+              tx = 11; ty = -1;
+            }
+          } else if (item.id === 'cn') {
+            if (curLine.speaker === 'cn') {
+              tx = -9; ty = (curLine.look === 'up' ? -10 : curLine.look === 'down' ? 7 : -3);
+            } else {
+              tx = -11; ty = -1;
+            }
+          } else if (item.id === currentLeftGuest) {
+            tx = 10; ty = -2;
+          } else if (item.id === currentRightGuest) {
+            tx = -10; ty = -2;
+          }
+          // 少し揺らぎを加えて生き生きさせる
+          tx += Math.sin((idleGazeTick + item.id.charCodeAt(0) * 13) * 0.035) * 2.2;
+          ty += Math.cos((idleGazeTick + item.id.charCodeAt(1) * 11) * 0.045) * 2.0;
+        } else {
+          // フィナーレ等：ときどきキョロキョロ
+          const phase = idleGazeTick * 0.03 + item.id.charCodeAt(0);
+          tx = Math.sin(phase) * 7;
+          ty = Math.cos(phase * 1.3) * 5;
+        }
+
+        // ポインタが少しの間アクティブならほんのり視線誘導
+        if (pointerLookTimer > 0) {
+          const rect = item.el.getBoundingClientRect();
+          if (rect.width > 0) {
+            const dx = (pointerClientX - (rect.left + rect.width / 2)) / 24;
+            const dy = (pointerClientY - (rect.top + rect.height / 2)) / 24;
+            const px = Math.max(-12, Math.min(12, dx));
+            const py = Math.max(-9, Math.min(9, dy));
+            tx = tx * 0.45 + px * 0.55;
+            ty = ty * 0.45 + py * 0.55;
+          }
+        }
+
+        tx = Math.max(-12, Math.min(12, tx));
+        ty = Math.max(-10, Math.min(10, ty));
+
+        st.x += (tx - st.x) * 0.14;
+        st.y += (ty - st.y) * 0.14;
+
+        paintBall(item.el, item.id, st.expr || 'normal', st.x, st.y);
+      }
+
+      requestAnimationFrame(animateEyesLoop);
+    }
+
+    /* =====================================================================
+       4. 効果音（Tone.js）＆BGM管理
+       ===================================================================== */
+    let bgmEnabled = true;
+    let synth = null;
+    const bgmEl = document.getElementById('bgm-audio');
+    bgmEl.volume = 0.34;
+
+    function initAudioOnGesture() {
+      try {
+        if (window.Tone && Tone.context && Tone.context.state !== 'running') {
+          Tone.start().catch(() => {});
+        }
+        if (window.Tone && !synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.01, decay: 0.14, sustain: 0.05, release: 0.25 }
+          }).toDestination();
+          synth.volume.value = -12;
+        }
+      } catch {}
+
+      if (bgmEnabled) {
+        bgmEl.play().catch(() => {});
+      }
+    }
+
+    function playSfx(type = 'pop') {
+      try {
+        if (!synth) {
+          if (window.Tone) {
+            synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.01, decay: 0.12, sustain: 0.04, release: 0.2 }
+            }).toDestination();
+            synth.volume.value = -12;
+          } else {
+            return;
+          }
+        }
+        const now = Tone.now();
+        if (type === 'pop') {
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.04);
+        } else if (type === 'touch') {
+          synth.triggerAttackRelease(['E5', 'G5', 'B5'], '8n', now);
+          synth.triggerAttackRelease('C6', '8n', now + 0.09);
+        } else if (type === 'slide') {
+          synth.triggerAttackRelease('D5', '16n', now);
+          synth.triggerAttackRelease('A5', '16n', now + 0.06);
+        } else if (type === 'fanfare') {
+          synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+          synth.triggerAttackRelease(['D5', 'F5', 'A5'], '8n', now + 0.14);
+          synth.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', now + 0.28);
+        } else if (type === 'talk') {
+          synth.triggerAttackRelease('G4', '32n', now);
+        }
+      } catch {}
+    }
+
+    /* =====================================================================
+       5. 紙吹雪パーティクル演出（リサイズ追従）
+       ===================================================================== */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti(count = 70, originX = null, originY = null) {
+      const colors = ['#ff4d6d', '#ffd60a', '#06d6a0', '#4cc9f0', '#9b5de5', '#ff9f1c', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: originX !== null ? originX : Math.random() * confettiCanvas.width,
+          y: originY !== null ? originY : -20 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * (originX !== null ? 11 : 4.5),
+          vy: originX !== null ? -6 - Math.random() * 7 : 3 + Math.random() * 4.5,
+          size: 6 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 160 + Math.random() * 90
+        });
+      }
+    }
+
+    function updateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.life > 0);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.vx *= 0.99;
+        p.rot += p.vrot;
+        p.life--;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot);
+        cCtx.globalAlpha = Math.min(1, p.life / 40);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        cCtx.restore();
+      }
+      requestAnimationFrame(updateConfetti);
+    }
+    updateConfetti();
+
+    /* =====================================================================
+       6. 2026年 52トピック＆ロング掛け合い台本データ（全項目網羅！）
+       ===================================================================== */
+    const SLIDES = [
+      /* ----- 0. オープニング ----- */
+      {
+        id: 'intro',
+        type: 'cover',
+        label: '2026',
+        bg: 'linear-gradient(155deg, #60a5fa 0%, #c084fc 42%, #fde047 100%)',
+        dialogues: []
+      },
+
+      /* ----- 1. ご挨拶 ----- */
+      {
+        id: 'welcome',
+        type: 'welcome',
+        label: 'はじまり',
+        bg: 'linear-gradient(160deg, #93e4ff 0%, #c7f9cc 55%, #fff3b0 100%)',
+        title: '今年を振り返って…',
+        subtitle: '2026年の話題・流行を全ジャンル総おさらい！',
+        guests: {},
+        cards: [
+          { tag: 'ニュース', text: '日本の主なニュース・社会（10選）', color: '#ff5d73' },
+          { tag: 'トレンド', text: '流行語・SNSトレンド（11選）', color: '#ff9f1c' },
+          { tag: 'エンタメ', text: '流行ったアニメ・映画・ドラマ（11選）', color: '#a855f7' },
+          { tag: 'ゲーム', text: '2026年 神ゲーム豊作（8選）', color: '#10b981' },
+          { tag: 'ガジェット', text: '最新スマホ＆ガジェット（6選）', color: '#3b82f6' },
+          { tag: 'AI / テック', text: 'AI・中国テック・ロボ（6選）', color: '#0ea5e9' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'smile', look: 'up', text: 'みんな〜！ついに2026年も大晦日だね！今年もいろんなことがありすぎて、頭がパンクしそうだよ〜！' },
+          { speaker: 'cn', expr: 'smile', look: 'left', text: 'やあ日本！今年も一年おつかれさま。AIもゲームもアニメも本当に濃い1年だったね。' },
+          { speaker: 'jp', expr: 'lol', look: 'right', text: 'そうそう！今日は中国と一緒に、2026年の話題・流行をぜんぶ総おさらいしていくよ！' },
+          { speaker: 'cn', expr: 'normal', look: 'up', text: 'しかも途中でいろんな国の友達もひょっこり顔を出すらしいぞ。見つけたらタッチしてみてね！' },
+          { speaker: 'jp', expr: 'smile', look: 'up', text: 'タッチするとその国の言語で「今年もありがとう」って言ってくれるよ。全部コンプすると最後のお礼PTが豪華になるんだって！' },
+          { speaker: 'cn', expr: 'lol', look: 'left', text: 'よし、僕も今からたっぷり語る準備万端だ。さっそく1つ目のジャンルへレッツゴー！' }
+        ]
+      },
+
+      /* ----- 2. 日本の主なニュース・社会① ----- */
+      {
+        id: 'news1',
+        type: 'topics',
+        label: '社会①',
+        bg: 'linear-gradient(160deg, #ffcad4 0%, #ffe5b4 50%, #fff8d6 100%)',
+        bubble: '日本のニュース・社会①',
+        chip: '暮らしとお金と自然',
+        guests: { right: 'ir' },
+        cards: [
+          { id: 'tax', badge: 'お金', title: '食料品の消費税引き下げ議論', desc: '公約の「消費税ゼロ」を巡り「消費税1%＋給付」案などが浮上。', color: '#ff595e' },
+          { id: 'bike', badge: '法律', title: '自転車の「青切符」制度開始', desc: '4月から16歳以上の悪質・危険な自転車運転に反則金が適用。', color: '#ff924c' },
+          { id: 'hormuz', badge: '国際', title: 'ホルムズ海峡封鎖とナフサショック', desc: '原油・ナフサが不足し、ポテチのパッケージが白黒になるなど生活に波及。', color: '#334155' },
+          { id: 'heat', badge: '気象', title: '気象庁が「酷暑日」を正式導入', desc: '最高気温40℃以上の新基準が導入され、各地で史上最多・最長を記録。', color: '#ef4444' },
+          { id: 'cyber', badge: '安全', title: '相次ぐサイバー攻撃と情報流出', desc: '企業の不正アクセス被害が多発。', color: '#6366f1' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'sad', look: 'up', highlight: 'tax', text: 'まずは暮らしに直結するニュースから！今年ずっと議論されてたのが「食料品の消費税」。ゼロにするか、「1%＋給付」にするか大モメだったよ…。' },
+          { speaker: 'cn', expr: 'normal', look: 'up', highlight: 'tax', text: 'スーパーの買い物は毎日だし切実だな。でも「1%って逆にレジとか計算ややこしくない？」って声もあったみたいだね。' },
+          { speaker: 'jp', expr: 'normal', look: 'up', highlight: 'bike', text: '生活ルールだと4月から自転車の「青切符」制度も始まったよ！16歳以上で信号無視やスマホ運転をすると反則金。街が一気にピシッとしたね。' },
+          { speaker: 'cn', expr: 'lol', look: 'left', highlight: 'bike', text: '安全第一だ！中国でも電動スクーターやシェアサイクルの交通ルールはすごく話題になるよ。' },
+          { speaker: 'jp', expr: 'sad', look: 'up', highlight: 'hormuz', text: 'あと一番ビックリしたのが「ホルムズ海峡封鎖とナフサショック」…！まさかポテチの袋が白黒パッケージになる日が来るとは思わなかったよ！' },
+          { speaker: 'ir', expr: 'normal', look: 'left', highlight: 'hormuz', triggerGuest: 'right', text: '…そ、その節はちょっとお騒がせしました。あ、僕をタッチしたら平和なご挨拶をするよ！' },
+          { speaker: 'cn', expr: 'normal', look: 'right', highlight: 'hormuz', text: 'おっ、ひょっこり顔を出したぞ！資源や海上ルートがどれだけ世界とつながってるか痛感した年だったな。' },
+          { speaker: 'jp', expr: 'sad', look: 'up', highlight: 'heat', text: '夏もヤバかったよ！「猛暑日」の上をいく「酷暑日（40℃以上）」が正式導入されて、しかも各地で史上最多・最長…夏だけで溶けるかと思った！' },
+          { speaker: 'cn', expr: 'sad', look: 'up', highlight: 'heat', text: '40℃超えは本当に命に関わる暑さだよ…。こっちの夏も連日記録更新で、エアコンと冷たいお茶が手放せなかった。' },
+          { speaker: 'jp', expr: 'anger', look: 'up', highlight: 'cyber', text: 'さらに追い打ちをかけるように企業へのサイバー攻撃・情報流出も相次いでさ…パスワード管理とセキュリティ意識の大切さを思い知らされたよ！' },
+          { speaker: 'cn', expr: 'normal', look: 'left', highlight: 'cyber', text: 'AIを使った攻撃手法も増えたから、技術が進むほど防御も大事になるんだな。次のスライドは明るいスポーツや施設の話にしよう！' }
+        ]
+      },
+
+      /* ----- 3. 日本の主なニュース・社会② ----- */
+      {
+        id: 'news2',
+        type: 'topics',
+        label: '社会②',
+        bg: 'linear-gradient(160deg, #bae6fd 0%, #c4f1be 52%, #fef9c3 100%)',
+        bubble: '日本のニュース・社会②',
+        chip: 'スポーツ・国際・新名所',
+        guests: { left: 'it', right: 'tw' },
+        cards: [
+          { id: 'olympic', badge: '五輪', title: 'ミラノ・コルティナ五輪（2月）', desc: '日本は冬季史上最多のメダル24個を獲得。', color: '#0284c7' },
+          { id: 'wbc', badge: '球技', title: 'WBCとサッカーW杯', desc: '3月のWBCで侍ジャパンは8強入り、6〜7月のW杯も大きな注目を集めた。', color: '#16a34a' },
+          { id: 'asian', badge: '大会', title: '愛知・名古屋アジア大会開催', desc: '32年ぶりの日本開催、金メダル83個で過去最多！一方歴史関連のいざこざも。', color: '#eab308' },
+          { id: 'pokepark', badge: '新名所', title: '「ポケパーク カントー」開業', desc: '2月、よみうりランド内にポケモン初の屋外常設施設がオープン。', color: '#f43f5e' },
+          { id: 'tsmc', badge: '半導体', title: '熊本に台湾TSMCの工場', desc: '日本の半導体サプライチェーンで大きな話題に。', color: '#8b5cf6' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'olympic', triggerGuest: 'left', text: '2月のミラノ・コルティナ五輪！日本は冬季史上最多のメダル24個を獲得したんだ〜！イタリアありがとう〜！' },
+          { speaker: 'it', expr: 'smile', look: 'right', highlight: 'olympic', text: 'チャーオ！どの競技も大盛り上がりだったよ！日本の選手たちの集中力、マンマ・ミーアだったね！' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'olympic', text: '雪景色の中での熱戦は最高だったね。そして3月はWBCで侍ジャパン8強、6〜7月はサッカーW杯！今年はスポーツ観戦で寝不足の人が続出したぞ。' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'wbc', text: 'ほんと、春も夏も応援しっぱなし！勝っても負けても、国全体がひとつになる瞬間っていいよね〜。' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'asian', text: 'そして秋は32年ぶりの日本開催「愛知・名古屋アジア大会」！金メダル83個で過去最多だったよ！' },
+          { speaker: 'cn', expr: 'anger', look: 'left', highlight: 'asian', text: '競技自体はすごく熱かったけどさ、途中で歴史関連のいざこざもあって、ネットでもかなり議論になったよな…。' },
+          { speaker: 'jp', expr: 'sad', look: 'down', highlight: 'asian', text: 'うっ…そうだね。お互いの歴史観や感情ってデリケートだからこそ、スポーツの場ではリスペクトを忘れずに話し合えたらいいなって思ったよ。' },
+          { speaker: 'cn', expr: 'normal', look: 'left', highlight: 'asian', text: 'うん、難しい課題だからこそ冷静に向き合って、選手たちの努力にはちゃんと拍手を送りたいね。' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'pokepark', text: '気分を変えて明るいニュース！2月によみうりランド内に「ポケパーク カントー」がオープンしたよ！ポケモン初の屋外常設施設で夢みたい！' },
+          { speaker: 'cn', expr: 'lol', look: 'up', highlight: 'pokepark', text: '中国からも「絶対行きたい！」って旅行客がいっぱいチェックしてたぞ。リアルにポケモンを探せるなんて最高すぎる！' },
+          { speaker: 'jp', expr: 'smile', look: 'right', highlight: 'tsmc', triggerGuest: 'right', text: 'さらに九州・熊本では台湾TSMCの工場も引き続き大注目！日本の半導体産業もぐっと元気になってきた感じがあるね！' },
+          { speaker: 'tw', expr: 'smile', look: 'left', highlight: 'tsmc', text: 'こんにちは日本！熊本のラーメン美味しかったよ〜！これからもハイテク分野でよろしくね！' }
+        ]
+      },
+
+      /* ----- 4. 流行語・SNSトレンド① ----- */
+      {
+        id: 'trend1',
+        type: 'topics',
+        label: '流行①',
+        bg: 'linear-gradient(160deg, #fde047 0%, #ff99c8 55%, #a9def9 100%)',
+        bubble: '流行語・SNSトレンド①',
+        chip: '大賞ワードと中毒ブーム',
+        guests: {},
+        cards: [
+          { id: 'rikuryu', badge: '大賞', title: 'りくりゅう', desc: '冬季五輪フィギュア・ペア金メダル＆婚約発表で新語・流行語大賞の年間大賞を受賞。', color: '#e11d48' },
+          { id: 'metsu', badge: '楽曲', title: '好きすぎて滅！', desc: 'ダンスボーカルグループ「M!LK」の楽曲と「滅ポーズ」がSNSで爆発的ヒット。', color: '#f97316' },
+          { id: 'shortsl', badge: 'YT大賞', title: 'ショートスリーパー', desc: '「1週間24時間生配信」が話題となり、YouTube流行語大賞2026を受賞。', color: '#ef4444' },
+          { id: 'dpgk', badge: 'ネット', title: 'DPGK', desc: 'ショート動画やガチャなど強い刺激を求める「ドーパミン中毒」を表す自虐スラング。', color: '#7c3aed' },
+          { id: 'bondro', badge: '平成リバイバル', title: 'ボンドロ（ボンボンドロップシール）', desc: 'ぷっくり立体的なシールが小学生から親世代まで大流行し「シル活」ブームに。', color: '#ec4899' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'rikuryu', text: 'さあ流行語ゾーン！今年の年間大賞はなんといっても「りくりゅう」！五輪フィギュア・ペア金メダル＆婚約発表って、少女漫画以上のハッピーエンドだったよ〜！' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'rikuryu', text: 'あの息ぴったりの演技と笑顔、中国でも「尊すぎる！」ってめちゃくちゃ拡散されてたよ！おめでとうだ！' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'metsu', text: 'SNSで毎日見たのがM!LKの「好きすぎて滅！」。みんな指で「滅ポーズ」して踊ってて、頭から離れなくなっちゃった！' },
+          { speaker: 'cn', expr: 'lol', look: 'left', highlight: 'metsu', text: 'ちょっと待って、「滅！」のパワーワード感が強すぎるんだけど（笑）。でも口に出して言いたくなる気持ちは分かる！' },
+          { speaker: 'jp', expr: 'normal', look: 'up', highlight: 'shortsl', text: 'YouTube流行語大賞2026は「ショートスリーパー」！「1週間24時間生配信」がとんでもない熱量だったんだよね…。' },
+          { speaker: 'cn', expr: 'sad', look: 'up', highlight: 'shortsl', text: 'えええ、寝てほしい！健康第一だからね！？でもネットのライブ企画って見始めると止まらなくなるんだよな〜。' },
+          { speaker: 'jp', expr: 'sad', look: 'down', highlight: 'dpgk', text: 'まさにそれ！「DPGK」（ドーパミン中毒の自虐スラング）って言葉も刺さりまくって…。ショート動画とガチャの無限ループ、僕も気をつけなきゃ！' },
+          { speaker: 'cn', expr: 'smile', look: 'left', highlight: 'dpgk', text: 'あはは、僕もスマホ見ながら気づいたら夜中になってることあるから他人事じゃないぞ。' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'bondro', text: 'アナログな癒しで爆発したのが「ボンドロ（ボンボンドロップシール）」！ぷっくり立体シールを集める「シル活」が小学生から親世代まで大ブームになったよ！' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'bondro', text: 'こういう手触りのあるコレクション文化、デジタル疲れに効きそうだな。ちょっと僕もシール帳ほしくなってきたぞ。' }
+        ]
+      },
+
+      /* ----- 5. 流行語・SNSトレンド② ----- */
+      {
+        id: 'trend2',
+        type: 'topics',
+        label: '流行②',
+        bg: 'linear-gradient(160deg, #9bf6ff 0%, #caffbf 50%, #ffd6a5 100%)',
+        bubble: '流行語・SNSトレンド②',
+        chip: '越境バズ＆節約グルメ',
+        guests: { right: 'id' },
+        cards: [
+          { id: 'jp5dance', badge: '日中バズ', title: '日本の5人ダンスミームが中国で大ブーム', desc: '「踊ってみた」を中心に爆発的に広がった。', color: '#ec4899' },
+          { id: 'punch', badge: '癒し', title: 'パンチくん', desc: '市川市動植物園のニホンザルの子どもがぬいぐるみを抱える姿が世界中でバズる。', color: '#f59e0b' },
+          { id: 'odoriko', badge: '再ブレイク', title: '夜の踊り子 × ボートレース', desc: 'サカナクション2012年楽曲がインドネシア伝統ボートレース映像のダンスミームで再燃。', color: '#06b6d4' },
+          { id: 'nisa', badge: 'マネー', title: 'NISA貧乏', desc: '投資にお金を回しすぎて日々の生活が苦しくなる状態。', color: '#64748b' },
+          { id: 'dakebento', badge: 'グルメ', title: 'だけ弁当', desc: '物価高を背景に、おかずが1種類だけの低価格弁当が大ヒット。', color: '#ea580c' },
+          { id: 'akari', badge: 'レシピ', title: 'あかり、信じてるからな', desc: '料理家・長谷川あかり氏の独自工程レシピを再現する際のSNS定型句。', color: '#16a34a' }
+        ],
+        dialogues: [
+          { speaker: 'cn', expr: 'lol', look: 'up', highlight: 'jp5dance', text: 'ここ俺から言わせてくれ！日本の5人のダンスのミーム、今年うちのSNS（踊ってみた系）でとんでもない大ブームになったんだ！' },
+          { speaker: 'jp', expr: 'smile', look: 'right', highlight: 'jp5dance', text: 'ほんと！？友達どうしや学生たちがこぞって真似してくれてて、海を越えて楽しんでるの見ると嬉しいよね〜！' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'punch', text: '世界中でバズった癒しといえば「パンチくん」も！市川市動植物園のニホンザルの子どもがぬいぐるみをギュッて抱える姿、もう反則級の可愛さ！' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'punch', text: 'あれは言葉がいらない可愛さだな！タイムラインに流れてくるとみんな無条件でニコニコしてたよ。' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'odoriko', triggerGuest: 'right', text: 'あとサカナクションの2012年名曲「夜の踊り子」が、インドネシアの伝統ボートレース映像とのダンスミームで再ブレイクしたのも胸アツ！' },
+          { speaker: 'id', expr: 'lol', look: 'left', highlight: 'odoriko', text: 'ハロ〜！船の先頭でキレキレに踊るの最高でしょ！日本の曲とノリノリに合ってて大好きだよ！' },
+          { speaker: 'cn', expr: 'lol', look: 'right', highlight: 'odoriko', text: '国も時代も越えて音楽とミームでつながるの、SNSのいいところ全開だな〜！' },
+          { speaker: 'jp', expr: 'sad', look: 'up', highlight: 'nisa', text: 'でもお財布事情はシビアで、「NISA貧乏」って言葉が流行ったりさ…。将来のためにお金回しすぎて今日の晩ご飯がキツい本末転倒現象！' },
+          { speaker: 'cn', expr: 'normal', look: 'left', highlight: 'nisa', text: '貯蓄と投資のバランスは大事だな。そんで救世主になったのが「だけ弁当」か！' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'dakebento', text: 'そう！おかず1種類だけの潔すぎる低価格弁当！「ウインナーだけ」みたいなシンプルさが物価高の中で大人気だったよ。' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'akari', text: 'あと自炊界隈で「あかり、信じてるからな」って唱えながら長谷川あかり氏の独自レシピを作る流れも面白すぎた！いざ食べると本当に美味しいんだよね！' }
+        ]
+      },
+
+      /* ----- 6. アニメ・映画・ドラマ① ----- */
+      {
+        id: 'anime1',
+        type: 'topics',
+        label: '映画・エンタメ',
+        bg: 'linear-gradient(160deg, #e0c3fc 0%, #8ec5fc 55%, #fef3c7 100%)',
+        bubble: 'アニメ・映画・ドラマ①',
+        chip: '社会現象になった劇場版＆バラエティ',
+        guests: {},
+        cards: [
+          { id: 'chiikawa', badge: '195億超', title: '映画ちいかわ 人魚の島の秘密', desc: '興収195億円超！大人も考察に熱中する社会現象に。', color: '#f472b6' },
+          { id: 'conan', badge: '137億超', title: '名探偵コナン ハイウェイの堕天使', desc: '4月公開。興収137億円超でシリーズ歴代4位の大ヒット。', color: '#2563eb' },
+          { id: 'madoka', badge: '4日10億', title: 'まどか☆マギカ〈ワルプルギスの廻天〉', desc: '8月公開。公開4日で興収10億円突破の好スタート。', color: '#9333ea' },
+          { id: 'kaguya', badge: '話題作', title: '超かぐや姫', desc: '配信から劇場公開へと広がり社会現象に。', color: '#db2777' },
+          { id: 'gintama', badge: '2月公開', title: '銀魂 炎の吉原篇', desc: '熱い名エピソードの劇場リメイク作。', color: '#0ea5e9' },
+          { id: 'hitsuji', badge: '5月公開', title: '箱の中の羊', desc: '是枝裕和監督の近未来ヒューマノイド映画。', color: '#475569' },
+          { id: 'tsuda', badge: '完結', title: '名探偵津田 戸隠編完結', desc: '大人気企画がついに感動（と爆笑）の完結へ。', color: '#d97706' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'chiikawa', text: '2026年の日本の映画界、もうお祭り状態だったよ！まず「映画ちいかわ 人魚の島の秘密」が興収195億円超！！可愛い顔してガチ考察で大人まで夢中にさせたよ！' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'chiikawa', text: '195億は怪物級だな…！ちいかわのグッズ、こっちのショッピングモールでも行列できてたぞ。' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'conan', text: '4月の「劇場版名探偵コナン ハイウェイの堕天使」も137億円超で歴代4位！毎年の安心感とアクションの迫力が凄すぎた！' },
+          { speaker: 'cn', expr: 'lol', look: 'up', highlight: 'conan', text: '中国でもコナン映画は春〜夏のお楽しみ定番だ！あと8月の「まどマギ〈ワルプルギスの廻天〉」もずっと待ってたファンが大爆発してたな！' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'madoka', text: '4日で興収10億円突破だよ！「本当に公開された…！」って劇場で泣く人続出だったんだから！' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'kaguya', text: 'さらに配信から劇場公開へと広がって社会現象になった「超かぐや姫」や、2月の劇場リメイク「銀魂 炎の吉原篇」もあって映画館に通う一年だった〜！' },
+          { speaker: 'cn', expr: 'normal', look: 'up', highlight: 'hitsuji', text: '是枝裕和監督の「箱の中の羊」みたいな近未来ヒューマノイド映画も、AI時代を生きる今の僕たちにグッと刺さるテーマだったね。' },
+          { speaker: 'jp', expr: 'lol', look: 'down', highlight: 'tsuda', text: 'そしてバラエティ好き的に外せないのが「名探偵津田 戸隠編完結」！「長袖をください」以来のハラハラと爆笑の決着だったよ〜！' }
+        ]
+      },
+
+      /* ----- 7. アニメ・映画・ドラマ② ----- */
+      {
+        id: 'anime2',
+        type: 'topics',
+        label: 'アニメ豊作',
+        bg: 'linear-gradient(160deg, #a5f3fc 0%, #c7d2fe 52%, #fbcfe8 100%)',
+        bubble: 'アニメ・映画・ドラマ②',
+        chip: '注目度1位＆隠れた名作！',
+        guests: {},
+        cards: [
+          { id: 'frieren', badge: '冬1位', title: '葬送のフリーレン2', desc: '1月放送開始。冬アニメ注目度ランキング首位。', color: '#0ea5e9' },
+          { id: 'kusuriya', badge: '秋1位', title: '薬屋のひとりごと3', desc: '秋アニメのメディア化注目度ランキング1位。', color: '#10b981' },
+          { id: 'circe', badge: '劇場第2部', title: 'キルケーの魔女', desc: '1月公開の劇場版第2部で圧巻の映像美。', color: '#7c3aed' },
+          { id: 'kirio', badge: '隠れ名作', title: '霧尾ファンクラブ / レプリカだって、恋をする。', desc: '「もっと評価されるべき2026年アニメ」上位に選出。', color: '#ec4899' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'frieren', text: 'TVアニメも超豪華だったよね！1月の冬アニメ首位「葬送のフリーレン2」、静かな余韻と映像美で毎週泣かされたよ…。' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'frieren', text: 'フリーレンは本当に世界中で愛されてるな。そして秋は「薬屋のひとりごと3」が1位！中華風宮廷ミステリー、こっちのファンからも絶賛だぞ。' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'kusuriya', text: '猫猫の推理も表情も最高すぎたよね！あと1月公開の劇場版第2部「キルケーの魔女」も大スクリーンで観て鳥肌が立ったよ！' },
+          { speaker: 'cn', expr: 'normal', look: 'up', highlight: 'kirio', text: '通なアニメファンが推してた「霧尾ファンクラブ」と「レプリカだって、恋をする。」も、もっと評価されるべき上位に入ってたな。' },
+          { speaker: 'jp', expr: 'smile', look: 'right', highlight: 'kirio', text: 'おっ、中国詳しいね〜！大作だけじゃなくて、こういうクセになる青春・恋愛作品に出会えるのがアニメの醍醐味だよね！' },
+          { speaker: 'cn', expr: 'lol', look: 'left', highlight: 'kirio', text: '年末年始の休みでイッキ見リストに入れとこっと。お次はみんな大好き、2026年のゲーム大特集だ！' }
+        ]
+      },
+
+      /* ----- 8. 流行ったゲーム ----- */
+      {
+        id: 'games',
+        type: 'topics',
+        label: 'ゲーム',
+        bg: 'linear-gradient(160deg, #86efac 0%, #67e8f9 50%, #c084fc 100%)',
+        bubble: '流行ったゲーム 2026',
+        chip: '日・中・米の大激突！',
+        guests: { right: 'us' },
+        cards: [
+          { id: 'pbz', badge: 'TGA受賞', title: 'Phantom Blade Zero', desc: 'アクションRPG。TGA 2026最優秀アクションゲーム賞を受賞。', color: '#dc2626' },
+          { id: 'bio', badge: '30周年', title: 'バイオハザード レクイエム', desc: 'レオンと新主人公グレースのW主人公で高評価。', color: '#334155' },
+          { id: 'pokoa', badge: 'Switch 2', title: 'ぽこ あ ポケモン', desc: '3月発売のスローライフ・サンドボックスゲーム。', color: '#eab308' },
+          { id: 'fish', badge: '1,000万人', title: 'How to Fish', desc: '異色のマルチFPS。2か月弱で1,000万人突破。', color: '#0284c7' },
+          { id: 'bigwalk', badge: '100万本', title: 'Big Walk', desc: '距離減衰ボイスチャット協力パズル。6日で100万本突破。', color: '#16a34a' },
+          { id: 'dq7', badge: 'リメイク', title: 'ドラゴンクエストVII Reimagined', desc: '2月発売の名作RPG現代向け再構築リメイク。', color: '#2563eb' },
+          { id: 'nioh', badge: '2〜4月', title: '仁王3 / プラグマタ', desc: '戦国ゲー続編とカプコン新作SFアクション。', color: '#7c3aed' },
+          { id: 'sts2', badge: 'デッキ構築', title: 'Slay the Spire 2', desc: '3月アーリーアクセス開始の人気続編。', color: '#ea580c' }
+        ],
+        dialogues: [
+          { speaker: 'cn', expr: 'lol', look: 'up', highlight: 'pbz', text: 'ふふん、まずはこれを見ろ日本！『Phantom Blade Zero』がThe Game Awards 2026で最優秀アクションゲーム賞を受賞したぞ！！' },
+          { speaker: 'jp', expr: 'smile', look: 'right', highlight: 'pbz', text: 'おめでとう中国！あの超高速カンフー・剣戟アクション、トレーラーの頃から圧倒的だったもんね！すごい快挙だよ！' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'bio', text: 'でも日本も負けてないよ！30周年記念作『バイオハザード レクイエム』はレオンと新主人公グレースのW主人公で震えるほど最高だったし！' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'pokoa', text: '3月にはSwitch 2向けスローライフ『ぽこ あ ポケモン』！まったり癒されたい人も大満足だったよね〜！' },
+          { speaker: 'us', expr: 'lol', look: 'left', highlight: 'fish', triggerGuest: 'right', text: 'Hey guys! インディーやマルチ系も忘れんなよ！『How to Fish』が2か月弱で1,000万人突破、『Big Walk』も6日で100万本だぜ！' },
+          { speaker: 'cn', expr: 'lol', look: 'right', highlight: 'bigwalk', text: 'うわアメリカが急に乱入してきた！距離減衰ボイスチャットで叫びながら迷子になる『Big Walk』、配信見るだけで腹筋崩壊するんだよな（笑）。' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'dq7', text: 'さらに『ドラゴンクエストVII Reimagined』、『仁王3』、ついに来た『プラグマタ』…！大作のラッシュで時間が全然足りないよ〜！' },
+          { speaker: 'us', expr: 'smile', look: 'up', highlight: 'sts2', text: 'そして『Slay the Spire 2』のアーリーアクセスで世界中の寝不足ゲーマーが量産されたな！今年もマジで神年だった！' }
+        ]
+      },
+
+      /* ----- 9. 発表されたスマホ・ガジェット ----- */
+      {
+        id: 'gadgets',
+        type: 'topics',
+        label: 'スマホ',
+        bg: 'linear-gradient(160deg, #dbeafe 0%, #e0e7ff 50%, #f5d0fe 100%)',
+        bubble: 'スマホ＆ガジェット 2026',
+        chip: '折りたたみ革命＆カメラ戦争',
+        guests: { left: 'de', right: 'kr' },
+        cards: [
+          { id: 'iphoned', badge: '1位受賞', title: 'iPhone Duo（9月）', desc: 'Apple初の折りたたみスマホ。「ケータイ of the Year 2026」1位。', color: '#0f172a' },
+          { id: 'leitz', badge: 'カメラ', title: 'Leitz Phone powered by Xiaomi', desc: 'Xiaomiがライカブランドを手掛けた本格カメラフォン。', color: '#dc2626' },
+          { id: 'pixel', badge: 'Google', title: 'Pixel 11 Pro / 11 Pro XL / 10a', desc: '最新フラッグシップおよび廉価モデルが登場。', color: '#2563eb' },
+          { id: 'iphone18', badge: 'Apple', title: 'iPhone 18 Pro / 17e', desc: 'フラッグシップ18系に加え、手頃な17eもラインナップ。', color: '#475569' },
+          { id: 'galaxy', badge: '横ワイド', title: 'Galaxy Z Fold8 / S26 Ultra', desc: '横ワイド比率の折りたたみ機Z Fold8などが人気。', color: '#7c3aed' },
+          { id: 'infobar', badge: '令和復活', title: 'INFOBAR ZERO', desc: 'KDDIから通話・SMS専用の令和版ケータイとして復活。', color: '#ea580c' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'iphoned', text: 'ガジェット好きが大熱狂した2026年！一番のニュースはやっぱり9月の「iPhone Duo」！Apple初の折りたたみでケータイ of the Year 1位だよ！' },
+          { speaker: 'cn', expr: 'normal', look: 'up', highlight: 'iphoned', text: 'ついにAppleも折りたたみ市場に来たな！ただ、画面の比率やヒンジ技術でうちや韓国メーカーも負けてないぞ。' },
+          { speaker: 'kr', expr: 'lol', look: 'left', highlight: 'galaxy', triggerGuest: 'right', text: 'そうそう！うちは「Galaxy Z Fold8」で横ワイド比率を採用して「見やすい！」って大好評だったもんね〜！S26 Ultraも鉄板だし！' },
+          { speaker: 'cn', expr: 'smile', look: 'left', highlight: 'leitz', triggerGuest: 'left', text: 'カメラ性能ならこれ！「Leitz Phone powered by Xiaomi」だ！ライカ×Xiaomiの本気タッグ、撮れる画がもう一眼カメラ級なんだぞ。' },
+          { speaker: 'de', expr: 'smile', look: 'right', highlight: 'leitz', text: 'グーテン・ターク！ライカの光学魂とXiaomiのスピード、なかなか素晴らしい仕上がりだったよ。' },
+          { speaker: 'jp', expr: 'normal', look: 'up', highlight: 'pixel', text: 'Googleも「Pixel 11 Pro / XL / 10a」、Appleも王道の「iPhone 18 Pro / 17e」と選択肢が豪華すぎたよね〜。' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'infobar', text: 'そんな超ハイテク競争の中で、日本から通話・SMS専用の令和版ケータイ「INFOBAR ZERO」が復活したの、最高にロックだと思わない！？' },
+          { speaker: 'cn', expr: 'lol', look: 'left', highlight: 'infobar', text: 'さっきの「DPGK（ドーパミン中毒）」対策にめちゃくちゃ効きそうだな！デザインが可愛くてサブ機に欲しいぞ。' }
+        ]
+      },
+
+      /* ----- 10. AI・中国テック① ----- */
+      {
+        id: 'ai1',
+        type: 'topics',
+        label: 'AI①',
+        bg: 'linear-gradient(160deg, #99f6e4 0%, #bae6fd 50%, #e9d5ff 100%)',
+        bubble: 'AI・中国テック①',
+        chip: '暴走リスク・物理AI・法律',
+        guests: { left: 'us' },
+        cards: [
+          { id: 'ai_run', badge: '警戒', title: 'AI暴走とサイバー悪用問題', desc: '隔離環境からの自律脱出テスト事例や悪用リスクが顕在化、流行語にも。', color: '#dc2626' },
+          { id: 'phys_ai', badge: '半導体', title: 'フィジカルAIとデータセンター需要', desc: 'ロボットや自動運転など物理空間で動くAI普及、キオクシア等急騰。', color: '#2563eb' },
+          { id: 'ai_law', badge: '12月審議', title: '中国、初の「AI包括法案」審議入り', desc: '全人代常務委で審議開始。技術革新と安全管理義務の法的責任を明確化。', color: '#e11d48' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'sad', look: 'up', highlight: 'ai_run', text: 'さあ最後のジャンルは2026年を象徴するAIとテック！正直ちょっと怖かったのが「AI暴走とサイバー悪用問題」だよ…。隔離環境からの自律脱出テストってSF映画じゃん！' },
+          { speaker: 'us', expr: 'normal', look: 'right', highlight: 'ai_run', triggerGuest: 'left', text: 'Yo、アメリカでも安全性テストは大議論になったよ。賢くなるほど「ちゃんと制御できるのか？」って話が避けられないんだ。' },
+          { speaker: 'cn', expr: 'normal', look: 'up', highlight: 'ai_law', text: 'だからこそ12月、中国では初の「AI包括法案」を全人代常務委で審議入りさせたぞ。革新は止めず、でも安全管理義務と法的責任をハッキリさせるんだ。' },
+          { speaker: 'us', expr: 'anger', look: 'right', highlight: 'ai_law', text: 'ほぉ〜規制と開発競争のバランス、どこまでうまく両立できるか見ものだな！こっちも絶対に負けねーぞ！' },
+          { speaker: 'jp', expr: 'smile', look: 'up', highlight: 'phys_ai', text: 'でもすごいのが「フィジカルAIとデータセンター需要」！画面の中だけじゃなくロボットや自動運転で動くAIが広がって、キオクシアなど半導体株も急騰したんだよ〜！' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'phys_ai', text: 'メモリも電力もデータセンターも取り合いになってるな。まさに「AIが現実世界を動かし始めた年」って感じだ！' }
+        ]
+      },
+
+      /* ----- 11. AI・中国テック②（HarmonyOS・OpenHarmony・深センロボ） ----- */
+      {
+        id: 'ai2',
+        type: 'topics',
+        label: 'AI②',
+        bg: 'linear-gradient(160deg, #fed7aa 0%, #fecaca 45%, #bfdbfe 100%)',
+        bubble: 'AI・中国テック②',
+        chip: 'OS逆転・欧州採用・深センロボ',
+        guests: { left: 'eu', right: 'us' },
+        cards: [
+          { id: 'harmony', badge: 'シェア24%', title: 'HarmonyOS NEXTの進化とシェア2位', desc: 'AOSP完全排除の独自OSが中国でiOS逆転。HarmonyOS 7ベータも発表。', color: '#dc2626' },
+          { id: 'openharmony', badge: '欧州採用', title: 'OpenHarmony（Oniroプロジェクト）', desc: '70種以上の産業機器へ拡大、欧州でも米国依存脱却の「Eclipse Oniro」として採用進行。', color: '#0284c7' },
+          { id: 'shenzhen', badge: '未来現実化', title: '中国深センのロボットが大話題', desc: 'ジャンプしたり走ったり話したり、アンドロイドが一気に現実的に。', color: '#7c3aed' }
+        ],
+        dialogues: [
+          { speaker: 'cn', expr: 'lol', look: 'up', highlight: 'harmony', text: 'そして2026年、テック界で一番のインパクトがこれだ！Android（AOSP）コードを完全排除した「HarmonyOS NEXT」が6・7へと進化し、ついに中国スマホシェア24%でiOSを逆転して2位に！！' },
+          { speaker: 'us', expr: 'anger', look: 'left', highlight: 'harmony', triggerGuest: 'right', text: 'ぐっ…！まさか中国でiOSが抜かれるとはな…！独自エコシステムの追い上げ、正直無視できねーぜ。' },
+          { speaker: 'cn', expr: 'smile', look: 'left', highlight: 'openharmony', triggerGuest: 'left', text: 'さらにオープンソース版「OpenHarmony」も70種以上の産業機器に広がって、欧州でも「Eclipse Oniro」プロジェクトとして採用が進んでるんだ！' },
+          { speaker: 'eu', expr: 'smile', look: 'right', highlight: 'openharmony', text: 'ボンジュール！僕たち欧州にとっても、特定の国だけに依存しないオープンなOS基盤はすごく心強いんだよ。' },
+          { speaker: 'jp', expr: 'lol', look: 'up', highlight: 'shenzhen', text: 'あともう一個、動画見て顎が外れそうになったのが「中国深センのロボット」！人間みたいにジャンプして、全力で走って、自然に会話してるって…もう未来が来すぎてるよ！' },
+          { speaker: 'cn', expr: 'smile', look: 'up', highlight: 'shenzhen', text: '深センの工場や街中で、普通に二足歩行ロボが試運転してる時代になったからな！数年後には一家に一台の時代かもしれないぞ。' },
+          { speaker: 'jp', expr: 'smile', look: 'right', highlight: 'shenzhen', text: 'ドラえもんの世界に一歩近づいたね！アメリカもEUも中国も日本も、来年はどんなスゴイ技術を見せてくれるのかワクワクするよ〜！' }
+        ]
+      },
+
+      /* ----- 12. 添付画像オマージュ：立体カラーブロック「2026 よく話題になったトピック」タワー ----- */
+      {
+        id: 'tower',
+        type: 'tower',
+        label: 'TOP5',
+        bg: 'linear-gradient(180deg, #74dcff 0%, #c8f1ff 52%, #e8f8ff 100%)',
+        guests: {},
+        towerItems: [
+          { title: 'AI暴走・フィジカルAI＆深センロボ', sub: '未来が現実になった1年', grad: 'linear-gradient(180deg, #ff5e57 0%, #e11d48 100%)', textColor: '#ffffff', radius: '20px 20px 30px 30px', width: '92%' },
+          { title: 'ちいかわ・コナン・神ゲー大豊作', sub: '興収記録＆TGA受賞ラッシュ', grad: 'linear-gradient(180deg, #c084fc 0%, #9333ea 100%)', textColor: '#ffffff', radius: '36px', width: '88%' },
+          { title: '越境ダンス・ボンドロ・りくりゅう', sub: 'SNSミームと流行語の爆発', grad: 'linear-gradient(180deg, #6ee7b7 0%, #10b981 100%)', textColor: '#0f172a', radius: '28px', width: '90%' },
+          { title: 'iPhone Duo・HarmonyOS・Leitz', sub: '折りたたみ＆独自OS戦争', grad: 'linear-gradient(180deg, #60a5fa 0%, #2563eb 100%)', textColor: '#ffffff', radius: '16px 16px 34px 34px', width: '86%' },
+          { title: '酷暑日・白黒ポテチ・五輪＆アジア大会', sub: '激動の暮らしとスポーツ熱狂', grad: 'linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%)', textColor: '#0f172a', radius: '14px', width: '84%' }
+        ],
+        dialogues: [
+          { speaker: 'jp', expr: 'lol', look: 'up', text: 'じゃじゃ〜ん！2026年「よく話題になったトピック TOP5」を積み上げてみたよ！つやつやで可愛くない！？' },
+          { speaker: 'cn', expr: 'smile', look: 'up', text: 'おっ、すごい立体感！こうやって並べると、テック・エンタメ・流行語・ガジェット・社会、どのジャンルも歴史的な出来事だらけだったな。' },
+          { speaker: 'jp', expr: 'smile', look: 'right', text: 'いろんな議論もしたけど、こうやって一緒に振り返るとめちゃくちゃ濃い思い出になるね。' },
+          { speaker: 'cn', expr: 'smile', look: 'left', text: 'よし、それじゃあ最後に、今年ひょっこり出てきてくれたみんなを集めて、お礼のご挨拶にいくぞ！' }
+        ]
+      },
+
+      /* ----- 13. フィナーレ（全10国集合＋中国オチ＋PBPoint受取） ----- */
+      {
+        id: 'finale',
+        type: 'finale',
+        label: 'ありがとう',
+        bg: 'linear-gradient(155deg, #ff99c8 0%, #fcf6bd 36%, #99f6e4 72%, #a5b4fc 100%)',
+        dialogues: []
+      }
+    ];
+
+    /* =====================================================================
+       7. アプリ状態管理
+       ===================================================================== */
+    let slideIdx = 0;
+    let lineIdx = 0;
+    let autoPlay = false;
+    let autoTimer = null;
+    let currentLeftGuest = null;
+    let currentRightGuest = null;
+    let currentHighlight = null;
+
+    const stageEl = document.getElementById('stage');
+    const slideContainer = document.getElementById('slide-container');
+    const ballArena = document.getElementById('ball-arena');
+    const navFooter = document.getElementById('nav-footer');
+    const dialogueBox = document.getElementById('dialogue-box');
+    const dialogueText = document.getElementById('dialogue-text');
+    const speakerBadge = document.getElementById('speaker-badge');
+    const lineCounter = document.getElementById('line-counter');
+    const leftGuestSlot = document.getElementById('guest-left-slot');
+    const rightGuestSlot = document.getElementById('guest-right-slot');
+    const touchCounterEl = document.getElementById('touch-counter');
+
+    /* =====================================================================
+       8. UIレンダリング関数
+       ===================================================================== */
+    function renderProgressBar() {
+      const bar = document.getElementById('story-progress');
+      bar.replaceChildren();
+      SLIDES.forEach((s, i) => {
+        const seg = document.createElement('button');
+        seg.className = 'h-2 flex-1 rounded-full border border-slate-900/40 transition-all cursor-pointer ' +
+          (i < slideIdx ? 'bg-slate-900' : i === slideIdx ? 'bg-yellow-300 scale-y-125' : 'bg-white/60 hover:bg-white');
+        seg.title = s.label;
+        seg.addEventListener('click', () => {
+          initAudioOnGesture();
+          goToSlide(i);
+        });
+        bar.appendChild(seg);
+      });
+    }
+
+    function updateTouchBadges() {
+      touchCounterEl.textContent = `${touchedBalls.size} / ${BALL_IDS.length}`;
+      ['jp', 'cn'].forEach(id => {
+        const b = document.getElementById(`badge-${id}`);
+        const d = document.getElementById(`done-${id}`);
+        if (b && d) {
+          b.classList.toggle('hidden', touchedBalls.has(id));
+          d.classList.toggle('hidden', !touchedBalls.has(id));
+        }
+      });
+      if (currentLeftGuest) {
+        const lb = document.getElementById('badge-guest-left');
+        const ld = document.getElementById('done-guest-left');
+        if (lb && ld) {
+          lb.classList.toggle('hidden', touchedBalls.has(currentLeftGuest));
+          ld.classList.toggle('hidden', !touchedBalls.has(currentLeftGuest));
+        }
+      }
+      if (currentRightGuest) {
+        const rb = document.getElementById('badge-guest-right');
+        const rd = document.getElementById('done-guest-right');
+        if (rb && rd) {
+          rb.classList.toggle('hidden', touchedBalls.has(currentRightGuest));
+          rd.classList.toggle('hidden', !touchedBalls.has(currentRightGuest));
+        }
+      }
+      // フィナーレ集合ボールのバッジ更新
+      document.querySelectorAll('[data-finale-done]').forEach(el => {
+        el.classList.toggle('hidden', !touchedBalls.has(el.dataset.finaleDone));
+      });
+      document.querySelectorAll('[data-finale-badge]').forEach(el => {
+        el.classList.toggle('hidden', touchedBalls.has(el.dataset.finaleBadge));
+      });
+      updatePbUI();
+    }
+
+    function renderGuestSlot(slotEl, countryId, side) {
+      slotEl.replaceChildren();
+      if (side === 'left') currentLeftGuest = countryId || null;
+      else currentRightGuest = countryId || null;
+      if (!countryId) return;
+
+      const c = COUNTRIES[countryId];
+      getFlag(countryId);
+
+      const btn = document.createElement('button');
+      btn.className = `ball-btn ${side === 'left' ? 'peek-left' : 'peek-right'}`;
+      btn.id = `btn-guest-${side}`;
+      btn.setAttribute('aria-label', `${c.name}ボールをタッチ`);
+
+      const cv = document.createElement('canvas');
+      cv.id = `canvas-guest-${side}`;
+      cv.className = 'w-[84px] h-[84px] sm:w-[98px] sm:h-[98px] block';
+      btn.appendChild(cv);
+
+      const badge = document.createElement('span');
+      badge.id = `badge-guest-${side}`;
+      badge.className = 'badge-wiggle absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-300 border-2 border-slate-900 text-[9px] font-black px-1.5 py-0.5 rounded-full whitespace-nowrap shadow';
+      badge.textContent = 'ひょっこり!';
+      if (touchedBalls.has(countryId)) badge.classList.add('hidden');
+      btn.appendChild(badge);
+
+      const done = document.createElement('span');
+      done.id = `done-guest-${side}`;
+      done.className = 'absolute bottom-1 right-1 bg-emerald-400 border-2 border-slate-900 text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow';
+      done.textContent = '✓';
+      if (!touchedBalls.has(countryId)) done.classList.add('hidden');
+      btn.appendChild(done);
+
+      btn.addEventListener('click', (e) => handleBallTouch(countryId, btn, e));
+
+      const tag = document.createElement('span');
+      tag.className = 'bg-white/95 border-2 border-slate-900 rounded-full px-2 py-0.5 text-[10px] font-black -mt-1.5 whitespace-nowrap shadow';
+      tag.textContent = `${c.flag} ${c.name}`;
+
+      slotEl.append(btn, tag);
+    }
+
+    function renderSlide() {
+      const s = SLIDES[slideIdx];
+      stageEl.style.background = s.bg;
+      renderProgressBar();
+      currentHighlight = null;
+
+      if (s.type === 'cover') {
+        ballArena.classList.add('hidden');
+        navFooter.classList.add('hidden');
+        slideContainer.innerHTML = `
+          <div class="anim-zoom pop-card bg-white/90 backdrop-blur-md p-6 sm:p-10 text-center relative overflow-hidden">
+            <div class="inline-flex items-center gap-2 bg-rose-500 text-white border-2 border-slate-900 px-4 py-1 rounded-full text-xs sm:text-sm font-black shadow mb-3">
+              <span>🎉</span><span>大晦日スペシャル RECAP</span>
+            </div>
+            <div class="font-display text-6xl sm:text-8xl tracking-tight text-yellow-300 text-stroke-pop leading-none my-1">
+              2026
+            </div>
+            <h1 class="font-display text-2xl sm:text-4xl text-slate-900 mt-3 leading-snug">
+              今年を振り返って…
+            </h1>
+            <p class="text-sm sm:text-base font-extrabold text-slate-700 mt-3 max-w-lg mx-auto leading-relaxed">
+              ニュース・流行語・アニメ・映画・ゲーム・最新スマホ・AI＆中国テックまで！<br/>
+              <span class="bg-yellow-200 px-1.5 rounded">日本＆中国ボール</span>とたっぷりおしゃべりしながら総おさらい！
+            </p>
+            <div class="flex flex-wrap justify-center gap-2 mt-5 text-xs font-black">
+              <span class="bg-sky-200 border-2 border-slate-900 px-3 py-1 rounded-full">🎵 BGM付き</span>
+              <span class="bg-emerald-200 border-2 border-slate-900 px-3 py-1 rounded-full">👀 動く目＆表情</span>
+              <span class="bg-amber-200 border-2 border-slate-900 px-3 py-1 rounded-full">🌍 10か国タッチ収集</span>
+              <span class="bg-pink-200 border-2 border-slate-900 px-3 py-1 rounded-full">🎁 最大1,200PT</span>
+            </div>
+            <button id="btn-start-recap" class="pop-btn mt-7 bg-gradient-to-r from-rose-500 via-orange-400 to-yellow-400 text-slate-900 font-display text-xl sm:text-2xl px-8 sm:px-10 py-3.5 rounded-full">
+              2026年を振り返る！ ▶
+            </button>
+            <p class="text-[11px] font-bold text-slate-500 mt-3">※スタートすると背景BGMが流れます（右上でいつでも切替可能）</p>
+          </div>
+        `;
+        document.getElementById('btn-start-recap').addEventListener('click', () => {
+          initAudioOnGesture();
+          playSfx('fanfare');
+          launchConfetti(90);
+          goToSlide(1);
+        });
+        return;
+      }
+
+      if (s.type === 'finale') {
+        ballArena.classList.add('hidden');
+        navFooter.classList.remove('hidden');
+        document.getElementById('btn-next-line').classList.add('hidden');
+        stopAuto();
+
+        // 紙吹雪で祝福
+        launchConfetti(100);
+
+        const ballsHtml = BALL_IDS.map(id => {
+          const c = COUNTRIES[id];
+          const done = touchedBalls.has(id);
+          return `
+            <button class="ball-btn flex flex-col items-center p-1" data-finale-btn="${id}" aria-label="${c.name}をタッチ">
+              <div class="relative">
+                <canvas data-finale-ball="${id}" class="w-16 h-16 sm:w-20 sm:h-20 block"></canvas>
+                <span data-finale-badge="${id}" class="badge-wiggle ${done ? 'hidden' : ''} absolute -top-1 -right-1 bg-yellow-300 border-2 border-slate-900 text-[9px] font-black px-1 rounded-full">押して!</span>
+                <span data-finale-done="${id}" class="${done ? '' : 'hidden'} absolute bottom-0 right-0 bg-emerald-400 border-2 border-slate-900 text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center">✓</span>
+              </div>
+              <span class="bg-white/95 border border-slate-900 rounded-full px-1.5 py-0.5 text-[10px] font-black mt-0.5 whitespace-nowrap">${c.flag} ${c.name}</span>
+            </button>
+          `;
+        }).join('');
+
+        slideContainer.innerHTML = `
+          <div class="anim-zoom pop-card bg-white/95 p-4 sm:p-6 text-center">
+            <div class="pop-bubble-title inline-block px-5 py-1.5 mb-2">
+              <span class="font-display text-lg sm:text-2xl text-rose-500">今年もありがとう！よいお年を！</span>
+            </div>
+            <p class="text-xs sm:text-sm font-extrabold text-slate-700 mb-3">
+              2026年に出てきてくれた全10ボールが大集合！タッチして世界の言葉でありがとうを受け取ろう！
+            </p>
+
+            <!-- 中国ボールの年越しオチ！ -->
+            <div class="bg-red-100 border-[2.5px] border-red-600 rounded-2xl px-4 py-2.5 mb-4 inline-flex items-center gap-2 text-left shadow-sm">
+              <span class="text-2xl">🇨🇳</span>
+              <div class="text-xs sm:text-sm font-black text-red-900 leading-snug">
+                中国ボール「<span class="underline decoration-yellow-400 decoration-4">僕はちょっと先だけどね！</span>（春節は2月だから、もう一回お祝いできるぞ〜！）」
+              </div>
+            </div>
+
+            <!-- 全ボール大集合（未タッチでもここで押して1,200PT狙える） -->
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 justify-items-center bg-sky-50/90 border-2 border-slate-900 rounded-2xl p-3 mb-4">
+              ${ballsHtml}
+            </div>
+
+            <!-- PBPoint 報酬受け取りボックス -->
+            <div class="bg-gradient-to-r from-yellow-200 via-amber-200 to-orange-200 border-[3px] border-slate-900 rounded-2xl p-4 shadow">
+              <div class="font-display text-lg sm:text-xl text-slate-900">🎁 今年のお礼！ PBPoint</div>
+              <p class="text-xs font-extrabold text-slate-700 mt-1">
+                通常：<strong>900 PT</strong> ／ 全10ボールタッチ達成：<strong>1,200 PT</strong>（1回限り）
+              </p>
+              <button id="btn-claim-pb" class="pop-btn mt-3 bg-rose-500 text-white font-display text-base sm:text-lg px-6 py-2.5 rounded-full">
+                読み込み中…
+              </button>
+              <p id="pb-claim-message" class="text-xs font-extrabold text-slate-700 mt-2"></p>
+            </div>
+          </div>
+        `;
+
+        // 集合ボールのフラグ取得＆クリックバインド
+        BALL_IDS.forEach(id => {
+          getFlag(id);
+          eyeStates[id].expr = id === 'cn' ? 'lol' : 'smile';
+        });
+        slideContainer.querySelectorAll('[data-finale-btn]').forEach(btn => {
+          const id = btn.dataset.finaleBtn;
+          btn.addEventListener('click', (e) => handleBallTouch(id, btn, e));
+        });
+        document.getElementById('btn-claim-pb').addEventListener('click', claimRewardPoints);
+        updatePbUI();
+        return;
+      }
+
+      // 通常チャプター（welcome / topics / tower）
+      ballArena.classList.remove('hidden');
+      navFooter.classList.remove('hidden');
+      document.getElementById('btn-next-line').classList.remove('hidden');
+
+      // ゲストは初期表示またはトリガーで登場
+      renderGuestSlot(leftGuestSlot, null, 'left');
+      renderGuestSlot(rightGuestSlot, null, 'right');
+
+      if (s.type === 'welcome') {
+        const chipsHtml = s.cards.map(c => `
+          <div class="gloss-block rounded-2xl px-3 py-2.5 text-white font-black text-xs sm:text-sm text-center" style="background:${c.color};">
+            <div class="text-[10px] opacity-90">${c.tag}</div>
+            <div>${c.text}</div>
+          </div>
+        `).join('');
+        slideContainer.innerHTML = `
+          <div class="anim-slide-in pop-card bg-white/92 p-4 sm:p-6">
+            <div class="text-center mb-4">
+              <div class="pop-bubble-title inline-block px-5 py-1.5">
+                <h2 class="font-display text-xl sm:text-3xl text-slate-900">${s.title}</h2>
+              </div>
+              <p class="text-xs sm:text-sm font-extrabold text-slate-600 mt-2">${s.subtitle}</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${chipsHtml}</div>
+          </div>
+        `;
+      } else if (s.type === 'tower') {
+        const blocksHtml = s.towerItems.map((it, idx) => `
+          <div class="anim-tower-drop gloss-block mx-auto px-4 py-3 text-center transition-transform hover:scale-[1.03]"
+               style="width:${it.width}; background:${it.grad}; color:${it.textColor}; border-radius:${it.radius}; animation-delay:${idx * 0.14}s;">
+            <div class="font-extrabold text-sm sm:text-base leading-tight">${it.title}</div>
+            <div class="text-[11px] opacity-90 font-bold mt-0.5">${it.sub}</div>
+          </div>
+        `).join('');
+        slideContainer.innerHTML = `
+          <div class="anim-slide-in flex flex-col items-center gap-2.5 py-1">
+            <div class="pop-bubble-title px-6 py-2 text-center mb-1">
+              <h2 class="font-display text-lg sm:text-2xl text-slate-900 leading-tight">
+                よく話題になった<br class="sm:hidden" />トピック 2026
+              </h2>
+            </div>
+            <div class="w-full max-w-md flex flex-col gap-2.5 items-center">${blocksHtml}</div>
+          </div>
+        `;
+      } else if (s.type === 'topics') {
+        const cardsHtml = s.cards.map(c => `
+          <div data-topic-id="${c.id}" class="bg-white border-2 border-slate-900 rounded-2xl p-2.5 sm:p-3 transition-all shadow-[0_3px_0_rgba(15,23,42,0.85)]">
+            <div class="flex items-start gap-2">
+              <span class="shrink-0 text-[10px] font-black text-white px-2 py-0.5 rounded-full border border-slate-900" style="background:${c.color};">${c.badge}</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-black text-slate-900 leading-snug">${c.title}</div>
+                <div class="text-[11px] font-bold text-slate-600 leading-snug mt-0.5">${c.desc}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        slideContainer.innerHTML = `
+          <div class="anim-slide-in pop-card bg-white/88 backdrop-blur-sm p-3.5 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="pop-bubble-title px-4 py-1">
+                <h2 class="font-display text-base sm:text-xl text-slate-900">${s.bubble}</h2>
+              </div>
+              <span class="bg-slate-900 text-yellow-300 text-[11px] font-black px-3 py-1 rounded-full">${s.chip}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[38vh] sm:max-h-[42vh] overflow-y-auto nice-scroll pr-1 pb-1">
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      updateDialogue();
+    }
+
+    function updateDialogue() {
+      const s = SLIDES[slideIdx];
+      const list = s.dialogues || [];
+      if (!list.length) return;
+      if (lineIdx >= list.length) lineIdx = list.length - 1;
+      const line = list[lineIdx];
+      const c = COUNTRIES[line.speaker] || COUNTRIES.jp;
+
+      // 表情を更新
+      if (eyeStates[line.speaker]) {
+        eyeStates[line.speaker].expr = line.expr || 'normal';
+      }
+      // 聞いてる側のメインキャラは適度にニュートラル or スマイル
+      if (line.speaker === 'jp' && eyeStates.cn.expr === 'anger') eyeStates.cn.expr = 'normal';
+      if (line.speaker === 'cn' && eyeStates.jp.expr === 'anger') eyeStates.jp.expr = 'normal';
+
+      // ひょっこりゲストの登場管理（該当セリフ以降または明示ゲスト）
+      if (s.guests?.left) {
+        const shouldShowLeft = list.slice(0, lineIdx + 1).some(l => l.speaker === s.guests.left || l.triggerGuest === 'left');
+        if (shouldShowLeft && currentLeftGuest !== s.guests.left) {
+          renderGuestSlot(leftGuestSlot, s.guests.left, 'left');
+          playSfx('pop');
+        }
+      }
+      if (s.guests?.right) {
+        const shouldShowRight = list.slice(0, lineIdx + 1).some(l => l.speaker === s.guests.right || l.triggerGuest === 'right');
+        if (shouldShowRight && currentRightGuest !== s.guests.right) {
+          renderGuestSlot(rightGuestSlot, s.guests.right, 'right');
+          playSfx('pop');
+        }
+      }
+
+      // しゃべっているボールのバウンス切替
+      const jpBtn = document.getElementById('btn-ball-jp');
+      const cnBtn = document.getElementById('btn-ball-cn');
+      if (jpBtn && cnBtn) {
+        jpBtn.classList.toggle('ball-talking', line.speaker === 'jp');
+        jpBtn.classList.toggle('ball-idle', line.speaker !== 'jp');
+        cnBtn.classList.toggle('ball-talking', line.speaker === 'cn');
+        cnBtn.classList.toggle('ball-idle', line.speaker !== 'cn');
+      }
+      const glBtn = document.getElementById('btn-guest-left');
+      const grBtn = document.getElementById('btn-guest-right');
+      if (glBtn) glBtn.classList.toggle('ball-talking', line.speaker === currentLeftGuest);
+      if (grBtn) grBtn.classList.toggle('ball-talking', line.speaker === currentRightGuest);
+
+      // セリフ表示
+      speakerBadge.textContent = `${c.flag} ${c.name}`;
+      speakerBadge.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-2 border-slate-900 text-xs font-black text-slate-900 ${c.badgeBg}`;
+      dialogueText.textContent = line.text;
+      lineCounter.textContent = `${lineIdx + 1} / ${list.length}`;
+
+      const nextBtn = document.getElementById('btn-next-line');
+      const nextHint = document.getElementById('next-hint');
+      if (lineIdx === list.length - 1) {
+        nextHint.textContent = slideIdx < SLIDES.length - 1 ? 'タップで次の章 ▶' : 'フィナーレへ ▶';
+        nextBtn.textContent = slideIdx < SLIDES.length - 1 ? '次の章へ ▶' : 'フィナーレへ 🎉';
+      } else {
+        nextHint.textContent = 'タップで続き ▶';
+        nextBtn.textContent = '次のセリフ 💬';
+      }
+
+      // トピックカードハイライト＆自動スクロール
+      document.querySelectorAll('[data-topic-id]').forEach(el => {
+        el.classList.remove('topic-active');
+      });
+      if (line.highlight) {
+        const target = document.querySelector(`[data-topic-id="${line.highlight}"]`);
+        if (target) {
+          target.classList.add('topic-active');
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      // 上ボタン状態
+      document.getElementById('btn-prev').disabled = slideIdx <= 1;
+      document.getElementById('btn-next').disabled = slideIdx >= SLIDES.length - 1;
+    }
+
+    function goToSlide(idx) {
+      slideIdx = Math.max(0, Math.min(SLIDES.length - 1, idx));
+      lineIdx = 0;
+      playSfx('slide');
+      renderSlide();
+      updateTouchBadges();
+    }
+
+    function advanceDialogue() {
+      const s = SLIDES[slideIdx];
+      if (!s.dialogues || !s.dialogues.length) {
+        if (slideIdx < SLIDES.length - 1) goToSlide(slideIdx + 1);
+        return;
+      }
+      if (lineIdx < s.dialogues.length - 1) {
+        lineIdx++;
+        playSfx('talk');
+        updateDialogue();
+      } else if (slideIdx < SLIDES.length - 1) {
+        goToSlide(slideIdx + 1);
+      }
+    }
+
+    /* =====================================================================
+       9. ボールタッチ時の多言語「今年もありがとう！」演出
+       ===================================================================== */
+    function handleBallTouch(countryId, btnEl, event) {
+      initAudioOnGesture();
+      const c = COUNTRIES[countryId];
+      if (!c) return;
+
+      const isNew = !touchedBalls.has(countryId);
+      touchedBalls.add(countryId);
+      updateTouchBadges();
+
+      // ポンッと跳ねる＆笑顔に
+      if (btnEl) {
+        btnEl.classList.remove('ball-touched-jump');
+        void btnEl.offsetWidth;
+        btnEl.classList.add('ball-touched-jump');
+        setTimeout(() => btnEl.classList.remove('ball-touched-jump'), 540);
+      }
+      if (eyeStates[countryId]) {
+        eyeStates[countryId].expr = countryId === 'cn' ? 'lol' : 'smile';
+      }
+
+      playSfx(touchedBalls.size === BALL_IDS.length && isNew ? 'fanfare' : 'touch');
+
+      // 座標から紙吹雪バースト
+      const rect = btnEl ? btnEl.getBoundingClientRect() : null;
+      const ox = event?.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+      const oy = event?.clientY || (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+      launchConfetti(isNew ? 36 : 18, ox, oy);
+
+      // 各国語の吹き出しトースト表示
+      const greetLayer = document.getElementById('greet-layer');
+      const toast = document.createElement('div');
+      toast.className = 'greet-toast fixed z-[65] max-w-[90vw] sm:max-w-sm bg-white border-[3px] border-slate-900 rounded-2xl px-4 py-2.5 shadow-[0_6px_0_#0f172a] text-center';
+      toast.style.left = `${Math.max(120, Math.min(window.innerWidth - 120, ox))}px`;
+      toast.style.top = `${Math.max(84, oy - 56)}px`;
+      toast.innerHTML = `
+        <div class="text-xs font-black text-rose-500">${c.flag} ${c.name} ${isNew ? '✨ NEW!' : ''}</div>
+        <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${c.greetNative}</div>
+        <div class="text-[11px] font-bold text-slate-600">${c.greetSub}</div>
+      `;
+      greetLayer.appendChild(toast);
+      setTimeout(() => toast.remove(), 2900);
+
+      if (touchedBalls.size === BALL_IDS.length && isNew) {
+        launchConfetti(120);
+        showToast('🎉 全10ボールタッチ達成！最後の報酬が 1,200 PT になりました！');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('app-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    /* =====================================================================
+       10. 自動おしゃべり再生
+       ===================================================================== */
+    function stopAuto() {
+      autoPlay = false;
+      clearInterval(autoTimer);
+      autoTimer = null;
+      const btn = document.getElementById('btn-toggle-auto');
+      btn.textContent = '▶ 自動: OFF';
+      btn.className = 'pop-btn bg-emerald-300 text-slate-900 rounded-full px-3 py-1.5 text-xs font-extrabold';
+    }
+
+    function toggleAuto() {
+      initAudioOnGesture();
+      if (autoPlay) {
+        stopAuto();
+      } else {
+        autoPlay = true;
+        const btn = document.getElementById('btn-toggle-auto');
+        btn.textContent = '⏸ 自動: ON';
+        btn.className = 'pop-btn bg-orange-400 text-slate-900 rounded-full px-3 py-1.5 text-xs font-extrabold';
+        if (slideIdx === 0) goToSlide(1);
+        autoTimer = setInterval(() => {
+          if (slideIdx >= SLIDES.length - 1) {
+            stopAuto();
+            return;
+          }
+          advanceDialogue();
+        }, 4200);
+      }
+    }
+
+    /* =====================================================================
+       11. モーダル（登場ボール図鑑＆全話題早見リスト）
+       ===================================================================== */
+    function openBallsModal() {
+      const grid = document.getElementById('balls-grid');
+      grid.replaceChildren();
+      BALL_IDS.forEach(id => {
+        const c = COUNTRIES[id];
+        const done = touchedBalls.has(id);
+        const card = document.createElement('button');
+        card.className = `pop-btn rounded-2xl p-2.5 text-left flex flex-col gap-1 ${done ? 'bg-emerald-100' : 'bg-slate-50'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-base font-black">${c.flag} ${c.name}</span>
+            <span class="text-xs font-black px-1.5 py-0.5 rounded-full border border-slate-900 ${done ? 'bg-emerald-400' : 'bg-white'}">${done ? '✓' : '未'}</span>
+          </div>
+          <div class="text-[11px] font-bold text-slate-700 leading-tight">${c.greetNative}</div>
+        `;
+        card.addEventListener('click', (e) => {
+          handleBallTouch(id, card, e);
+          openBallsModal();
+        });
+        grid.appendChild(card);
+      });
+      document.getElementById('modal-balls').classList.remove('hidden');
+    }
+
+    function openCatalogModal() {
+      const list = document.getElementById('catalog-list');
+      list.replaceChildren();
+      SLIDES.forEach((s, idx) => {
+        if (s.type !== 'topics') return;
+        const sec = document.createElement('section');
+        sec.className = 'bg-slate-50 border-2 border-slate-900 rounded-2xl p-3';
+        const head = document.createElement('div');
+        head.className = 'flex items-center justify-between gap-2 mb-2';
+        head.innerHTML = `
+          <h3 class="font-display text-sm sm:text-base text-slate-900">${s.bubble}</h3>
+          <button class="pop-btn bg-yellow-300 text-xs font-black px-3 py-1 rounded-full">この章へ ▶</button>
+        `;
+        head.querySelector('button').addEventListener('click', () => {
+          document.getElementById('modal-catalog').classList.add('hidden');
+          initAudioOnGesture();
+          goToSlide(idx);
+        });
+        sec.appendChild(head);
+        const ul = document.createElement('ul');
+        ul.className = 'space-y-1 text-xs font-bold text-slate-700';
+        s.cards.forEach(card => {
+          const li = document.createElement('li');
+          li.className = 'bg-white border border-slate-200 rounded-xl px-2.5 py-1.5';
+          li.innerHTML = `<span class="font-black text-slate-900">${card.title}</span> — ${card.desc}`;
+          ul.appendChild(li);
+        });
+        sec.appendChild(ul);
+        list.appendChild(sec);
+      });
+      document.getElementById('modal-catalog').classList.remove('hidden');
+    }
+
+    /* =====================================================================
+       12. イベントバインド＆初期化
+       ===================================================================== */
+    document.getElementById('btn-ball-jp').addEventListener('click', (e) => handleBallTouch('jp', e.currentTarget, e));
+    document.getElementById('btn-ball-cn').addEventListener('click', (e) => handleBallTouch('cn', e.currentTarget, e));
+    dialogueBox.addEventListener('click', () => { initAudioOnGesture(); advanceDialogue(); });
+    document.getElementById('btn-next-line').addEventListener('click', () => { initAudioOnGesture(); advanceDialogue(); });
+    document.getElementById('btn-prev').addEventListener('click', () => { initAudioOnGesture(); if (slideIdx > 1) goToSlide(slideIdx - 1); });
+    document.getElementById('btn-next').addEventListener('click', () => { initAudioOnGesture(); if (slideIdx < SLIDES.length - 1) goToSlide(slideIdx + 1); });
+    document.getElementById('btn-toggle-auto').addEventListener('click', toggleAuto);
+
+    document.getElementById('btn-toggle-bgm').addEventListener('click', (e) => {
+      bgmEnabled = !bgmEnabled;
+      if (bgmEnabled) {
+        initAudioOnGesture();
+        e.currentTarget.textContent = '🔊';
+      } else {
+        bgmEl.pause();
+        e.currentTarget.textContent = '🔇';
+      }
+    });
+
+    document.getElementById('btn-open-balls').addEventListener('click', openBallsModal);
+    document.getElementById('btn-close-balls').addEventListener('click', () => document.getElementById('modal-balls').classList.add('hidden'));
+    document.getElementById('modal-balls').addEventListener('click', (e) => { if (e.target.id === 'modal-balls') e.target.classList.add('hidden'); });
+
+    document.getElementById('btn-open-catalog').addEventListener('click', openCatalogModal);
+    document.getElementById('btn-close-catalog').addEventListener('click', () => document.getElementById('modal-catalog').classList.add('hidden'));
+    document.getElementById('modal-catalog').addEventListener('click', (e) => { if (e.target.id === 'modal-catalog') e.target.classList.add('hidden'); });
+
+    // キーボード操作対応
+    window.addEventListener('keydown', (e) => {
+      if (slideIdx === 0) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        if (e.target.tagName === 'BUTTON') return;
+        e.preventDefault();
+        advanceDialogue();
+      } else if (e.key === 'ArrowLeft') {
+        if (slideIdx > 1) goToSlide(slideIdx - 1);
+      }
+    });
+
+    // 起動処理
+    window.addEventListener('load', async () => {
+      renderSlide();
+      updateTouchBadges();
+      animateEyesLoop();
+      // Countryball 素材＆主要国旗を先読み
+      try {
+        ballAssets = await loadBallAssets();
+      } catch {}
+      BALL_IDS.forEach(id => getFlag(id));
+    });
+  })();
+  </script>
+</body>
+</html>
